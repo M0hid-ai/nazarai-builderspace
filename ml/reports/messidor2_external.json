@@ -1,0 +1,13 @@
+{
+  "name": "External test 2 (Messidor-2)",
+  "model_version": "efficientnet_b3-384-202611251638",
+  "dataset": "Messidor-2 (France), 1,744 images, grades 0-4 from the Hugging Face mirror sngsfydy/Messidor2 (label source undocumented; distribution matches the adjudicated grades). Research use only.",
+  "never_used_for": "training, thresholds or model selection",
+  "measured": "2026-12-11, deployed ONNX model + production decision rule (ml/spike/medsiglip_spike.py --main-only)",
+  "grade_counts": {"0": 1017, "1": 270, "2": 347, "3": 75, "4": 35},
+  "referable_dr": {
+    "all_images": {"n": 1744, "referable": 457, "sensitivity": 0.939, "specificity": 0.742, "auc": 0.948, "auc_95ci": [0.934, 0.959], "missed_referable": 28},
+    "quality_gate_accepted": {"n": 1728, "referable": 455, "sensitivity": 0.938, "specificity": 0.742, "auc": 0.948, "auc_95ci": [0.935, 0.960], "missed_referable": 28}
+  },
+  "quality_gate_rejected": 16
+}
