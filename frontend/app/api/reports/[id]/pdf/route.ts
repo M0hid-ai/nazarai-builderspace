@@ -24,7 +24,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/reports/[id]/pdf
       diabetes_duration_years: s.diabetes_duration_years,
       grade: s.grade,
       grade_label: s.second_read_escalated
-        ? `${s.grade_label} (main model); referred because the MedSigLIP second reader flagged possible referable DR`
+        ? `${s.grade_label} · referred by 2nd reader`.slice(0, 40) // the ML schema caps this at 40 chars
         : s.grade_label,
       confidence: s.confidence,
       referable: s.referable,
