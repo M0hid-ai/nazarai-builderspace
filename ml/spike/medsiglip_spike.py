@@ -132,10 +132,18 @@ def main() -> None:
     ap.add_argument("--messidor", type=Path, required=True)
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--limit", type=int, help="stratified Messidor-2 subsample for a quick look")
+    ap.add_argument("--main-only", action="store_true", help="only score the deployed model on Messidor-2 (no MedSigLIP access needed)")
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "reports" / "medsiglip_spike.json")
     a = ap.parse_args()
-    model_id, token = env("MEDSIGLIP_MODEL_ID"), env("HF_TOKEN")
+    token = env("HF_TOKEN")
     a.cache.mkdir(parents=True, exist_ok=True)
+    if a.main_only:
+        mess = load_parquets(a.messidor, a.limit)
+        tag = f"_n{len(mess)}" if a.limit else ""
+        main = main_model_scores(mess, a.cache / f"main_messidor{tag}.csv", token)
+        print(f"main model scored on {len(main)} Messidor-2 images -> cached; run without --main-only for the spike")
+        return
+    model_id = env("MEDSIGLIP_MODEL_ID")
 
     from sklearn.linear_model import LogisticRegressionCV
     from sklearn.metrics import roc_auc_score, roc_curve
