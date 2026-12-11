@@ -54,6 +54,11 @@ export function ScreeningWorkspace({ initialPatient, sampleCase = null }: { init
   // Tell the guided demo where the visitor is in the flow.
   useEffect(() => publishScreenState(!!patient, !!selection), [patient, selection]);
   useEffect(() => () => publishScreenState(false, false), []);
+  // Wake the ML service (Cloud Run scales to zero) while the health worker is still picking a patient
+  // and photo, so the screening itself does not wait for a cold start. Fire and forget.
+  useEffect(() => {
+    fetch("/api/health", { cache: "no-store" }).catch(() => {});
+  }, []);
 
   const busy = phase === "uploading" || phase === "analyzing" || phase === "done" || loadingSample;
 
