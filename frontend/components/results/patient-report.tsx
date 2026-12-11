@@ -16,6 +16,7 @@ import type { Language, ReportResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { useScreening } from "./screening-context";
+import { VoiceCounsellor } from "./voice-counsellor";
 
 const UI: Record<Language, Record<string, string>> = {
   en: {
@@ -117,6 +118,8 @@ export function PatientReport() {
           </Button>
         </div>
       </div>
+
+      <VoiceCounsellor screeningId={s.id} lang={lang} />
 
       {error && (
         <Alert variant="destructive">
