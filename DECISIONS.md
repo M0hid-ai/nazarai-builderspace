@@ -85,3 +85,7 @@ One line per significant decision. Newest last.
   - Field masks keep Places on Pro fields, and results are cached per ~100 m cell for an hour.
   - **Hard daily quota caps:** Text Search 300, route-matrix elements 1,500, compute-routes 200. Budget alert: $25 on `nazarai-gdg`.
 - **Messidor-2 external test of the deployed model (2026-12-11):** referable sens 93.9%, spec 74.2%, AUC 0.948 (95% CI 0.934–0.959), with 28 of 457 referable cases missed (`ml/reports/messidor2_external.json`). These 28 misses are the room a second reader has to add value.
+- **Gemini Live probe on Vertex AI (2026-12-11, `scripts/vertex_live_probe.py`):** the WebSocket `BidiGenerateContent` endpoint works in `us-central1`, not `global`.
+  - `gemini-3.8-live` understood a Roman-Urdu question about a "refer" result and answered with audio + transcript (about 11 s for the full turn).
+  - `gemini-live-2.5-flash-native-audio` was faster (4.6 s) but read "refer" as an exam result. The counsellor must be grounded in the stored screening result.
+  - Vertex Live needs an OAuth token and Vercel functions cannot hold WebSockets. The planned design is a small **Cloud Run WebSocket relay**: the browser presents a short-lived signed ticket from the Vercel gateway, and the relay uses its own service identity (no keys) and injects the grounded system prompt.
