@@ -22,6 +22,9 @@ RUN pip install -r backend/requirements.txt
 COPY --chown=user ml/src ml/src
 COPY --chown=user ml/reports ml/reports
 COPY --chown=user weights ml/weights
+# MedSigLIP second reader: vision-tower weights (gated, baked into this private image) + the validated probe.
+COPY --chown=user medsiglip ml/medsiglip
+COPY --chown=user ml/second_reader ml/second_reader
 COPY --chown=user backend/app backend/app
 
 USER user
@@ -31,7 +34,10 @@ ENV APP_ENV=production \
     MODEL_DIR=/home/user/app/ml/weights \
     METRICS_PATH=/home/user/app/ml/reports/metrics.json \
     HF_MODEL_REPO= \
-    OMP_NUM_THREADS=2
+    OMP_NUM_THREADS=2 \
+    SECOND_READER_DIR=/home/user/app/ml/medsiglip \
+    SECOND_READER_PROBE=/home/user/app/ml/second_reader/probe.json \
+    SECOND_READER_THREADS=6
 
 WORKDIR /home/user/app/backend
 # Cloud Run sends traffic to $PORT (8080 by default).

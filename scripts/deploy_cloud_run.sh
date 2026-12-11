@@ -44,11 +44,14 @@ fi
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/backend" "$STAGE/ml" "$STAGE/weights"
+mkdir -p "$STAGE/backend" "$STAGE/ml" "$STAGE/weights" "$STAGE/medsiglip"
 cp "$ROOT/backend/Dockerfile.cloudrun" "$STAGE/Dockerfile"
 cp "$ROOT/backend/requirements.txt" "$STAGE/backend/"
 cp -r "$ROOT/backend/app" "$STAGE/backend/app"
-cp -r "$ROOT/ml/src" "$ROOT/ml/reports" "$STAGE/ml/"
+cp -r "$ROOT/ml/src" "$ROOT/ml/reports" "$ROOT/ml/second_reader" "$STAGE/ml/"
+# MedSigLIP vision tower (SiglipVisionModel.save_pretrained + its image processor). Without it the second
+# reader stays off and grading is unaffected.
+if [[ -n "${MEDSIGLIP_DIR:-}" ]]; then cp "$MEDSIGLIP_DIR"/{config.json,model.safetensors,preprocessor_config.json} "$STAGE/medsiglip/"; fi
 find "$STAGE" -name __pycache__ -type d -prune -exec rm -rf {} +
 "$PYTHON" - "$STAGE/weights" <<'EOF'
 import os, sys
@@ -61,7 +64,7 @@ rm -rf "$STAGE/weights/.cache"
 
 gcloud builds submit "$STAGE" --tag="$IMAGE" --region="$REGION" "${G[@]}"
 gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" "${G[@]}" \
-  --cpu=2 --memory=4Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
+  --cpu=8 --memory=8Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
   --cpu-boost --allow-unauthenticated \
   --set-secrets="ML_SERVICE_API_KEY=$SECRET:latest"
 gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)' "${G[@]}"
