@@ -110,6 +110,12 @@ export const BORDERLINE_NOTE: Record<Language, string> = {
   ur: "نتیجہ ریفرل کی حد کے قریب تھا، اس لیے احتیاطاً ماہر ڈاکٹر کو دکھانے کا مشورہ دیا گیا ہے۔",
 };
 
+/** Explanation when the MedSigLIP second reader escalated a result the main model did not refer. */
+export const SECOND_READER_NOTE: Record<Language, string> = {
+  en: "A second AI check found possible signs of diabetic eye damage that the first check did not see, so to be safe you are being referred to an eye specialist.",
+  ur: "دوسرے اے آئی معائنے میں آنکھ پر شوگر کے اثر کی ممکنہ علامات نظر آئیں جو پہلے معائنے میں نہیں دکھیں، اس لیے احتیاطاً آپ کو آنکھوں کے ماہر کے پاس بھیجا جا رہا ہے۔",
+};
+
 /** Retake guidance per quality-gate issue code (ml/src/nazarai_ml/quality.py). */
 export const RETAKE_ADVICE: Record<string, Record<Language, string>> = {
   blurry: {

@@ -3,6 +3,10 @@ import { Info } from "lucide-react";
 import { URGENCY_STYLE } from "@/components/clinical/referral-badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { BORDERLINE_NOTE, CONFIDENCE_LABEL, confidenceLevel, GRADES, LOW_CONFIDENCE_NOTE, URGENCY_INFO } from "@/lib/clinical";
+
+/** Shown instead of the grade's own meaning when the second reader escalated the decision. */
+const ESCALATED_EXPLANATION =
+  "The main model saw no referable damage in this photo, but MedSigLIP, the independent second reader, flagged possible referable diabetic retinopathy. The patient is referred to be safe; only an eye specialist can rule it out.";
 import type { ScreeningRecord, Urgency } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +41,11 @@ export function GradeCard({ s }: { s: Graded }) {
           <span className="font-medium">
             Grade {s.grade} · {g.short}
           </span>
-          <span className="opacity-80">Confidence {level ? CONFIDENCE_LABEL[level].toLowerCase() : "–"}</span>
+          {s.second_read_escalated ? (
+            <span className="font-medium">Referred by the second reader</span>
+          ) : (
+            <span className="opacity-80">Confidence {level ? CONFIDENCE_LABEL[level].toLowerCase() : "–"}</span>
+          )}
           <span className="opacity-80">Photo quality passed</span>
         </p>
       </div>
@@ -73,10 +81,10 @@ export function GradeDetails({ s }: { s: Graded }) {
         <p className="text-xl font-medium tracking-tight">
           Grade {s.grade} · {g.short}
         </p>
-        <p className="text-sm text-muted-foreground">{g.label.en}</p>
+        <p className="text-sm text-muted-foreground">{s.second_read_escalated ? "Main model" : g.label.en}</p>
       </div>
       <GradeScale score={s.continuous_score ?? s.grade} grade={s.grade} />
-      <p className="text-sm leading-relaxed text-ink-muted">{g.explanation.en}</p>
+      <p className="text-sm leading-relaxed text-ink-muted">{s.second_read_escalated ? ESCALATED_EXPLANATION : g.explanation.en}</p>
       <dl className="flex flex-wrap gap-x-8 gap-y-2 border-t border-white/[0.07] pt-4 text-sm">
         <div className="flex items-center gap-1.5">
           <dt className="flex items-center gap-1 text-muted-foreground">

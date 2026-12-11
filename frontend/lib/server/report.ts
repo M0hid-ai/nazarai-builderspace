@@ -1,6 +1,6 @@
 import "server-only";
 
-import { BORDERLINE_NOTE, GRADES, URGENCY_INFO } from "@/lib/clinical";
+import { BORDERLINE_NOTE, GRADES, SECOND_READER_NOTE, URGENCY_INFO } from "@/lib/clinical";
 import type { Language, ScreeningRecord } from "@/lib/types";
 
 import { env } from "./env";
@@ -29,7 +29,7 @@ export function templateReport(s: ScreeningRecord, lang: Language): string {
     lang === "en"
       ? `Your retina photo was checked by an AI screening tool. It suggests: ${g.label.en}.`
       : `آپ کی آنکھ کے پردے (ریٹینا) کی تصویر کو اے آئی اسکریننگ ٹول نے جانچا۔ نتیجہ: ${g.label.ur}۔`,
-    g.explanation[lang],
+    s.second_read_escalated ? SECOND_READER_NOTE[lang] : g.explanation[lang],
     (lang === "en" ? "What to do next: " : "آگے کیا کریں: ") + URGENCY_INFO[urgency].action[lang],
   ];
   if (s.borderline) parts.push(BORDERLINE_NOTE[lang]);
@@ -65,8 +65,9 @@ export function factsFor(s: ScreeningRecord, lang: Language) {
       referable_diabetic_retinopathy: s.referable,
       referral_decision: URGENCY_INFO[urgency].title[lang],
       referred_as_safety_precaution_because_borderline: Boolean(s.borderline),
+      referred_because_a_second_ai_reader_flagged_it: Boolean(s.second_read_escalated),
     },
-    approved_stage_explanation: g.explanation[lang],
+    approved_stage_explanation: s.second_read_escalated ? SECOND_READER_NOTE[lang] : g.explanation[lang],
     approved_next_step: URGENCY_INFO[urgency].action[lang],
     patient_context: {
       age: s.age,
