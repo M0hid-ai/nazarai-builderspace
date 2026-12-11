@@ -62,3 +62,15 @@ One line per significant decision. Newest last.
 - **Sample photos are graded from the server's copy (2026-11-28).** `/api/screen` accepts `sampleId` for the six bundled IDRiD samples and reads `public/demo` (traced into the function via `outputFileTracingIncludes`), skipping the browser upload, the storage download and the delete. Uploads still use the signed-URL path; their deletion runs in `after()`.
 - **Seeded demo patients are read-only for the public demo accounts (2026-11-28).** DEMO-1001..1005 cannot be edited or deleted by `@demo.nazarai.app` users, because anyone can sign in as them and the guide and video depend on those records.
 - **Judge path (2026-11-28).** Demo accounts get a "Try a sample case" button on /screen (Tariq Mehmood + IDRiD sample 4, one click to the result). For bundled samples the result shows the dataset's expert label next to NazarAI's grade ("Check it yourself"), kept in sessionStorage and shown only after the result. A GitHub Actions cron pings the HF Space /health every 6 h until the finale so judges never hit a cold start.
+
+## BuilderSpace 2026 (Mohid, 2026-12-11)
+- **BuilderSpace work lives in a new repo, `M0hid-ai/nazarai-builderspace` (private).** It holds the CYE history (112 commits: Mohid 100, Hassan 12) with one README-only web edit dropped. The final tree at the fork is identical to `InitialCommit-CYE/nazarai` `main`, which stays frozen together with nazarai-jade.vercel.app.
+- **Google Cloud project `nazarai-gdg`** on the Free Trial billing account. Cloud Run: min 0 and max 1 instance. Daily API quotas are the hard caps.
+- **Supabase stays shared with the CYE deployment** (`iwrvmubftokmkixknuth`). The Supabase GitHub integration watches only the CYE repo, so migrations from this repo are applied by hand (`supabase db push`). They must be **additive only** (new tables, nullable columns) so nazarai-jade keeps working.
+- **MedSigLIP go/no-go spike, criteria fixed before any result was seen.**
+  - Second reader = MedSigLIP image embedding (model ID from `MEDSIGLIP_MODEL_ID`) + a logistic-regression probe for referable DR (grade >= 2).
+  - The probe is trained on **IDRiD** (all 516 images). IDRiD can no longer give clean numbers, because the deployed model was picked after looking at IDRiD results. Its threshold = the point where 5-fold out-of-fold specificity on IDRiD is 90%.
+  - Test set = **Messidor-2** (1,744 images, France): neither model has seen it, and EyePACS (in MedSigLIP's training data) is excluded. The main model is scored on the same images and reported next to the probe.
+  - **Go** if all hold on Messidor-2: (a) probe referable AUC >= 0.85; (b) "main OR probe" loses at most 5 percentage points of specificity against the main model alone; (c) the combined rule never downgrades a referral (checked case by case).
+  - **No-go:** MedSigLIP becomes a roadmap slide, and Cloud Run ships without `/second-read`.
+  - Caveat: the Messidor-2 grades come from an unofficial Hugging Face mirror (`sngsfydy/Messidor2`), whose label source isn't documented (most likely the Krause et al. adjudicated grades). Messidor-2 is licensed for research use only.
