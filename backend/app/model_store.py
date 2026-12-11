@@ -75,7 +75,35 @@ class ModelStore:
             self.model = LoadedModel(cfg, scorer, torch_model, trained)
             self.error = None
             log.info("model %s loaded (trained=%s, gradcam=%s)", cfg.model_version, trained, torch_model is not None)
+            self.warm_up()
         except Exception as exc:  # report, never fall back to fake predictions
             self.model = None
             self.error = f"{type(exc).__name__}: {exc}"
             log.error("model not loaded: %s", self.error)
+
+    def warm_up(self) -> None:
+        """Runs one throwaway grading + Grad-CAM on a synthetic disc before the instance takes traffic.
+
+        The first real request otherwise pays ~15 s of one-time setup (onnxruntime graph optimisation,
+        PyTorch autograd init, pytorch-grad-cam's matplotlib import). The result is discarded.
+        """
+        m = self.model
+        if m is None:
+            return
+        import time
+
+        import cv2
+        import numpy as np
+
+        t0 = time.perf_counter()
+        try:
+            img = np.zeros((512, 512, 3), np.uint8)
+            cv2.circle(img, (256, 256), 230, (170, 70, 30), -1)
+            _, _, _, x = m.scorer.score(img)
+            if m.torch_model is not None:
+                from .gradcam import compute_cam
+
+                compute_cam(m.torch_model, m.config.backbone, x)
+            log.info("warm-up done in %.1f s", time.perf_counter() - t0)
+        except Exception:  # warm-up is an optimisation; never block serving
+            log.exception("warm-up failed")

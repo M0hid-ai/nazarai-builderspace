@@ -25,6 +25,8 @@ COPY --chown=user weights ml/weights
 COPY --chown=user backend/app backend/app
 
 USER user
+# Build matplotlib's font cache now (pytorch-grad-cam imports matplotlib), not on the first request.
+RUN python -c "import matplotlib; matplotlib.use('Agg'); import matplotlib.font_manager"
 ENV APP_ENV=production \
     MODEL_DIR=/home/user/app/ml/weights \
     METRICS_PATH=/home/user/app/ml/reports/metrics.json \
