@@ -19,6 +19,7 @@ import { DatasetCheck } from "./dataset-check";
 import { GradeCard, GradeDetails } from "./grade-card";
 import { NearestEyeCare } from "./nearest-eye-care";
 import { ReferralPanel } from "./referral-panel";
+import { SecondReaderCard } from "./second-reader-card";
 import { useScreening } from "./screening-context";
 
 export function ResultView() {
@@ -45,6 +46,7 @@ export function ResultView() {
       {/* min-w-0: grid items default to their content's min width, which pushed phones into sideways scroll */}
       <div className="min-w-0 space-y-6">
         <GradeCard s={graded} />
+        <SecondReaderCard />
         <DatasetCheck s={graded} />
         {role === "operator" && <CarePlan screening={s} urgency={graded.urgency} onChange={update} />}
         {specialist && s.referral_status !== "not_required" && <ReferralPanel screening={s} onChange={update} />}
