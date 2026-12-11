@@ -49,9 +49,13 @@ cp "$ROOT/backend/Dockerfile.cloudrun" "$STAGE/Dockerfile"
 cp "$ROOT/backend/requirements.txt" "$STAGE/backend/"
 cp -r "$ROOT/backend/app" "$STAGE/backend/app"
 cp -r "$ROOT/ml/src" "$ROOT/ml/reports" "$ROOT/ml/second_reader" "$STAGE/ml/"
-# MedSigLIP vision tower (SiglipVisionModel.save_pretrained + its image processor). Without it the second
-# reader stays off and grading is unaffected.
+# MedSigLIP vision tower. Without it the second reader stays off and grading is unaffected. Two ways in:
+#   MEDSIGLIP_SECRET=medsiglip-hf-token  Cloud Build downloads it with the HF token kept in Secret Manager
+#                                        (fast: the 3.5 GB download stays inside Google's network);
+#   MEDSIGLIP_DIR=<local export>         or upload a local export from this machine (slow).
 if [[ -n "${MEDSIGLIP_DIR:-}" ]]; then cp "$MEDSIGLIP_DIR"/{config.json,model.safetensors,preprocessor_config.json} "$STAGE/medsiglip/"; fi
+mkdir -p "$STAGE/scripts" "$STAGE/ml/second_reader"
+cp "$ROOT/scripts/fetch_medsiglip_vision.py" "$STAGE/scripts/"
 find "$STAGE" -name __pycache__ -type d -prune -exec rm -rf {} +
 "$PYTHON" - "$STAGE/weights" <<'EOF'
 import os, sys
@@ -62,7 +66,28 @@ for name in ("model_config.json", "model.onnx", "model.pt"):
 EOF
 rm -rf "$STAGE/weights/.cache"
 
-gcloud builds submit "$STAGE" --tag="$IMAGE" --region="$REGION" "${G[@]}"
+if [[ -n "${MEDSIGLIP_SECRET:-}" ]]; then
+  cat >"$STAGE/cloudbuild.yaml" <<YAML
+steps:
+- name: python:3.12-slim
+  entrypoint: bash
+  args: ["-c", "pip install -q huggingface_hub==2.7.0 safetensors==0.8.0 numpy && python scripts/fetch_medsiglip_vision.py medsiglip"]
+  secretEnv: ["HF_TOKEN"]
+- name: gcr.io/cloud-builders/docker
+  args: ["build", "-t", "$IMAGE", "."]
+images: ["$IMAGE"]
+availableSecrets:
+  secretManager:
+  - versionName: projects/$PROJECT/secrets/$MEDSIGLIP_SECRET/versions/latest
+    env: HF_TOKEN
+options:
+  diskSizeGb: 100
+timeout: 3600s
+YAML
+  gcloud builds submit "$STAGE" --config="$STAGE/cloudbuild.yaml" --region="$REGION" "${G[@]}"
+else
+  gcloud builds submit "$STAGE" --tag="$IMAGE" --region="$REGION" "${G[@]}"
+fi
 gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" "${G[@]}" \
   --cpu=8 --memory=8Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
   --cpu-boost --allow-unauthenticated \
