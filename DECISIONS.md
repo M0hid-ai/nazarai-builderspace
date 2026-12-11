@@ -103,3 +103,9 @@ One line per significant decision. Newest last.
   - Messidor-2 (1,744 images, never seen by either model): probe AUC **0.945** (95% CI 0.932–0.958), sens 86.0%, spec 90.4%.
   - Rule "refer if the main model OR the probe says refer": sensitivity **93.9% → 96.3%**, specificity 74.2% → 70.8% (**−3.4 points**). It catches **11 of the 28** referable cases the main model missed, at the cost of 44 extra referrals among 1,287 non-referable eyes.
   - Pre-registered criteria: (a) AUC ≥ 0.85 ✓, (b) specificity drop ≤ 5 points ✓, (c) never downgrades ✓ (by construction: OR rule).
+- **MedSigLIP second reader in production (2026-12-11):**
+  - Cloud Run serves `POST /second-read` with the MedSigLIP vision tower only (429M parameters; the text tower is not needed). Its embeddings are identical to the validated ones (cosine 1.000000), and the probe ships as plain JSON (`ml/second_reader/probe.json`) that reproduces the trained model's decisions exactly.
+  - It takes several seconds on CPU, so the gateway runs it in `after()`, once the main result has been returned. The result page shows "Second reader is checking" and picks up the outcome by polling.
+  - `public.apply_second_read` (migration `20261212000000_second_reader.sql`, applied by hand on the shared database) records the score and escalates only: a flag on a non-referable result becomes `refer`, the referral turns pending, specialists are notified, and stale report wording is deleted. It never lowers a decision, ignores rejected photos, is idempotent, and only the service role can call it (4 database tests).
+  - Cloud Run raised to 8 vCPU / 8 GiB (still min 0, max 1). Cloud Build downloads the gated weights itself with the HF token kept in Secret Manager (`medsiglip-hf-token`), and keeps only the vision tensors (`scripts/fetch_medsiglip_vision.py`).
+  - Switch: `SECOND_READER_ENABLED` on Vercel.

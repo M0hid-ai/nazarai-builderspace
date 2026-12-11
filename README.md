@@ -23,12 +23,13 @@ Each Google tool does one job in the screening path, from the photo to the speci
 | Google technology | What it does in NazarAI | Where |
 |---|---|---|
 | **Cloud Run** (+ Artifact Registry, Secret Manager) | Runs the ML service: quality gate, ONNX grading, Grad-CAM heatmap, PDF referral slip. Scales to zero; 1.6–2.1 s per image warm | `backend/Dockerfile.cloudrun`, `scripts/deploy_cloud_run.sh` |
+| **MedSigLIP** (Health AI Developer Foundations), on Cloud Run | Second reader: reads every graded photo independently and can only escalate it to "refer". Validated on Messidor-2 before shipping: catches 11 of the 28 referable cases the main model missed | `backend/app/second_reader.py`, `supabase/migrations/20261212000000_second_reader.sql` |
 | **Gemini on Vertex AI** (structured output) | Writes the patient's explanation in plain Urdu or English, only from the stored result. It cannot change the grade or referral; output that fails validation falls back to the fixed template | `frontend/lib/server/report.ts` |
 | **Gemini Live on Vertex AI** (+ a Cloud Run relay) | "Listen to this report": a voice counsellor explains the result out loud in Urdu or English and answers spoken or typed questions, for patients who cannot read. Grounded in the stored result through a signed, single-use ticket; it cannot change the result | `live/relay.py`, `frontend/lib/server/counsellor.ts`, `components/results/voice-counsellor.tsx` |
 | **Google Maps Platform**: Places API (New), Routes API | Shows every referred patient the 3 nearest eye hospitals by drive time, with directions, so a referral turns into a visit | `frontend/lib/server/maps.ts`, `components/results/nearest-eye-care.tsx` |
 | **Kaggle** | GPUs for training the grading model | `ml/notebooks/` |
 
-**MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one, **passed** the go/no-go criteria fixed in advance. On Messidor-2 (1,744 images neither model had seen), its probe reached AUC 0.945, and adding it raised referable sensitivity from 93.9% to 96.3% (11 of the 28 missed cases caught) for a 3.4-point specificity cost ([report](ml/reports/medsiglip_spike.json), [DECISIONS.md](DECISIONS.md)). Integration into the live pipeline is in progress.
+**MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one, **passed** the go/no-go criteria fixed in advance. On Messidor-2 (1,744 images neither model had seen), its probe reached AUC 0.945, and adding it raised referable sensitivity from 93.9% to 96.3% (11 of the 28 missed cases caught) for a 3.4-point specificity cost ([report](ml/reports/medsiglip_spike.json), [DECISIONS.md](DECISIONS.md)). It runs on every graded photo on Cloud Run, right after the main result is shown; if it flags a case the main model did not refer, the decision becomes Refer and the clinic's specialist is notified. The database enforces that it can only escalate.
 
 ## For judges: try it in about 60 seconds
 
@@ -80,7 +81,7 @@ cases on the external test, so it is combined with **EyePACS** (US screening pho
 Browser ─► Vercel (Next.js pages + /api/* gateway) ─► Supabase (PostgreSQL · private Storage · Realtime)
                      │
                      ├────► Google Cloud Run: FastAPI ML service
-                     │      (quality gate · ONNX grading · Grad-CAM · PDF)
+                     │      (quality gate · ONNX grading · Grad-CAM · PDF · MedSigLIP second reader)
                      ├────► Gemini on Vertex AI (report wording, template fallback)
                      ├────► Cloud Run relay ─► Gemini Live on Vertex AI (voice counsellor; browser holds a signed ticket)
                      └────► Google Maps Platform: Places + Routes (nearest eye care, drive time)
@@ -171,7 +172,7 @@ a reference point, not a head-to-head comparison.
 
 **Libraries**: PyTorch, torchvision, timm, ONNX, ONNX Runtime, OpenCV, albumentations, scikit-learn, SciPy, NumPy,
 pandas, matplotlib, pytorch-grad-cam, FastAPI, Uvicorn, Pydantic, ReportLab, arabic-reshaper, python-bidi,
-huggingface_hub, pytest, websockets, google-auth; Next.js, React, Tailwind CSS, shadcn/ui (Radix UI, `cn`, class-variance-authority),
+huggingface_hub, transformers + safetensors (MedSigLIP), pytest, websockets, google-auth; Next.js, React, Tailwind CSS, shadcn/ui (Radix UI, `cn`, class-variance-authority),
 lucide-react, Recharts, Zod, @supabase/supabase-js, @supabase/ssr. Testing: Playwright (visual checks), PGlite (embedded Postgres for the RLS test suite), Node test runner.
 
 **Fonts**: Archivo (SIL OFL, web), IBM Plex Mono (SIL OFL, web), both via `next/font/google`, Noto Nastaliq Urdu (SIL OFL, web), Noto Naskh Arabic (SIL OFL, PDF; licence in `backend/app/fonts/OFL.txt`).
