@@ -89,3 +89,12 @@ One line per significant decision. Newest last.
   - `gemini-3.8-live` understood a Roman-Urdu question about a "refer" result and answered with audio + transcript (about 11 s for the full turn).
   - `gemini-live-2.5-flash-native-audio` was faster (4.6 s) but read "refer" as an exam result. The counsellor must be grounded in the stored screening result.
   - Vertex Live needs an OAuth token and Vercel functions cannot hold WebSockets. The planned design is a small **Cloud Run WebSocket relay**: the browser presents a short-lived signed ticket from the Vercel gateway, and the relay uses its own service identity (no keys) and injects the grounded system prompt.
+- **ML service cold start (2026-12-11):** with min 0 instances, the first screening after a quiet period took about 50 s: 36 s to boot and load the model, then 15 s of one-time setup inside the request (pytorch-grad-cam's matplotlib font cache, first PyTorch/ONNX run).
+  - Fixes: the font cache is built into the image, and the service runs one throwaway grading + Grad-CAM at boot before taking traffic (9 s). Cold start is now about 31 s with no extra first-request cost; a warm screening on the live site takes 2.9 s end to end.
+  - The screen page pings `/api/health` when it opens, so Cloud Run starts waking while the health worker picks a patient and photo.
+- **Voice counsellor (Gemini Live, 2026-12-11):** "Listen to this report" on the patient report.
+  - Gateway (`frontend/lib/server/counsellor.ts`) builds the system instruction from the stored result and the same approved wording as the written report, and signs it into a 60-second, single-use HMAC ticket. Issued only to users who can read the screening (RLS).
+  - Relay (`live/relay.py`, Cloud Run `nazarai-live`, us-central1, runs as `nazarai-vertex` with only `roles/aiplatform.user`): verifies the ticket, opens Gemini Live with its own identity, sets the instruction, and forwards only audio, typed questions and end-of-audio from the browser. The browser can never send setup, so it cannot change the instruction or model.
+  - Caps: 5-minute sessions, 4 at once, 150 a day, max 1 instance, gateway rate limit 6 tickets a minute.
+  - Half duplex: the microphone is not sent while the counsellor speaks, so it cannot hear and interrupt itself through the speaker.
+  - Tested locally: a valid ticket got a spoken Urdu explanation and an answer to a follow-up question; replayed, expired and forged tickets were refused.

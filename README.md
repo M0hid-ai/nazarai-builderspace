@@ -24,6 +24,7 @@ Each Google tool does one job in the screening path, from the photo to the speci
 |---|---|---|
 | **Cloud Run** (+ Artifact Registry, Secret Manager) | Runs the ML service: quality gate, ONNX grading, Grad-CAM heatmap, PDF referral slip. Scales to zero; 1.6–2.1 s per image warm | `backend/Dockerfile.cloudrun`, `scripts/deploy_cloud_run.sh` |
 | **Gemini on Vertex AI** (structured output) | Writes the patient's explanation in plain Urdu or English, only from the stored result. It cannot change the grade or referral; output that fails validation falls back to the fixed template | `frontend/lib/server/report.ts` |
+| **Gemini Live on Vertex AI** (+ a Cloud Run relay) | "Listen to this report": a voice counsellor explains the result out loud in Urdu or English and answers spoken or typed questions, for patients who cannot read. Grounded in the stored result through a signed, single-use ticket; it cannot change the result | `live/relay.py`, `frontend/lib/server/counsellor.ts`, `components/results/voice-counsellor.tsx` |
 | **Google Maps Platform**: Places API (New), Routes API | Shows every referred patient the 3 nearest eye hospitals by drive time, with directions, so a referral turns into a visit | `frontend/lib/server/maps.ts`, `components/results/nearest-eye-care.tsx` |
 | **Kaggle** | GPUs for training the grading model | `ml/notebooks/` |
 
@@ -81,6 +82,7 @@ Browser ─► Vercel (Next.js pages + /api/* gateway) ─► Supabase (PostgreS
                      ├────► Google Cloud Run: FastAPI ML service
                      │      (quality gate · ONNX grading · Grad-CAM · PDF)
                      ├────► Gemini on Vertex AI (report wording, template fallback)
+                     ├────► Cloud Run relay ─► Gemini Live on Vertex AI (voice counsellor; browser holds a signed ticket)
                      └────► Google Maps Platform: Places + Routes (nearest eye care, drive time)
 Browser ─► Supabase Storage via short-lived signed upload URL (image deleted right after inference)
 ```
@@ -94,6 +96,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API_DOCUMENTATION
 | ML service | Python 3.12, FastAPI, ONNX Runtime, PyTorch + timm, OpenCV, pytorch-grad-cam, ReportLab, on Google Cloud Run |
 | Training | Kaggle GPU notebooks, PyTorch, timm, albumentations, scikit-learn |
 | Patient reports | Gemini on Vertex AI rewords the explanation paragraph only (Urdu / English); fixed bilingual templates as fallback |
+| Voice counsellor | Gemini Live (`gemini-3.8-live`, Vertex AI us-central1) through a Python WebSocket relay on Cloud Run; AudioWorklet microphone capture |
 | Referral follow-up | Google Maps Platform: Places API (New) Text Search + Routes API route matrix |
 
 ### Why this hosting
@@ -168,13 +171,13 @@ a reference point, not a head-to-head comparison.
 
 **Libraries**: PyTorch, torchvision, timm, ONNX, ONNX Runtime, OpenCV, albumentations, scikit-learn, SciPy, NumPy,
 pandas, matplotlib, pytorch-grad-cam, FastAPI, Uvicorn, Pydantic, ReportLab, arabic-reshaper, python-bidi,
-huggingface_hub, pytest; Next.js, React, Tailwind CSS, shadcn/ui (Radix UI, `cn`, class-variance-authority),
+huggingface_hub, pytest, websockets, google-auth; Next.js, React, Tailwind CSS, shadcn/ui (Radix UI, `cn`, class-variance-authority),
 lucide-react, Recharts, Zod, @supabase/supabase-js, @supabase/ssr. Testing: Playwright (visual checks), PGlite (embedded Postgres for the RLS test suite), Node test runner.
 
 **Fonts**: Archivo (SIL OFL, web), IBM Plex Mono (SIL OFL, web), both via `next/font/google`, Noto Nastaliq Urdu (SIL OFL, web), Noto Naskh Arabic (SIL OFL, PDF; licence in `backend/app/fonts/OFL.txt`).
 
 **APIs & hosting**: Vercel (frontend) · Supabase (auth, database, storage, realtime) · Google Cloud Run, Artifact Registry and
-Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Google Maps Platform: Places API (New) and Routes API
+Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Gemini Live on Vertex AI (voice counsellor) · Google Maps Platform: Places API (New) and Routes API
 (nearest eye care) · Hugging Face Hub (model weights; Spaces hosted the CYE deployment) · Kaggle (training GPUs).
 
 ## Intended use, limitations and safety
