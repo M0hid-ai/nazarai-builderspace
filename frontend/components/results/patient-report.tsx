@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getReport, pdfUrl } from "@/lib/client/api";
-import { BORDERLINE_NOTE, DISCLAIMER, GRADES, URGENCY_INFO } from "@/lib/clinical";
+import { BORDERLINE_NOTE, DISCLAIMER, GRADES, SECOND_READER_LABEL, URGENCY_INFO } from "@/lib/clinical";
 import { formatDateTime } from "@/lib/format";
 import type { Language, ReportResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -148,7 +148,7 @@ export function PatientReport() {
         <div className={cn("space-y-6 px-6 py-6", rtl && "urdu text-lg")}>
           <section>
             <h3 className={cn("text-sm font-semibold text-muted-foreground")}>{t.result}</h3>
-            <p className="mt-1 text-lg font-semibold">{g.label[lang]}</p>
+            <p className="mt-1 text-lg font-semibold">{s.second_read_escalated ? SECOND_READER_LABEL[lang] : g.label[lang]}</p>
           </section>
 
           <section>

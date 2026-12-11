@@ -1,6 +1,6 @@
 import "server-only";
 
-import { BORDERLINE_NOTE, GRADES, SECOND_READER_NOTE, URGENCY_INFO } from "@/lib/clinical";
+import { BORDERLINE_NOTE, GRADES, SECOND_READER_LABEL, SECOND_READER_NOTE, URGENCY_INFO } from "@/lib/clinical";
 import type { Language, ScreeningRecord } from "@/lib/types";
 
 import { env } from "./env";
@@ -25,10 +25,11 @@ export interface GeneratedReport {
 export function templateReport(s: ScreeningRecord, lang: Language): string {
   const g = GRADES[s.grade ?? 0];
   const urgency = s.urgency ?? "refer";
+  const label = s.second_read_escalated ? SECOND_READER_LABEL : g.label;
   const parts = [
     lang === "en"
-      ? `Your retina photo was checked by an AI screening tool. It suggests: ${g.label.en}.`
-      : `آپ کی آنکھ کے پردے (ریٹینا) کی تصویر کو اے آئی اسکریننگ ٹول نے جانچا۔ نتیجہ: ${g.label.ur}۔`,
+      ? `Your retina photo was checked by an AI screening tool. It suggests: ${label.en}.`
+      : `آپ کی آنکھ کے پردے (ریٹینا) کی تصویر کو اے آئی اسکریننگ ٹول نے جانچا۔ نتیجہ: ${label.ur}۔`,
     s.second_read_escalated ? SECOND_READER_NOTE[lang] : g.explanation[lang],
     (lang === "en" ? "What to do next: " : "آگے کیا کریں: ") + URGENCY_INFO[urgency].action[lang],
   ];

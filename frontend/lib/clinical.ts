@@ -116,6 +116,12 @@ export const SECOND_READER_NOTE: Record<Language, string> = {
   ur: "دوسرے اے آئی معائنے میں آنکھ پر شوگر کے اثر کی ممکنہ علامات نظر آئیں جو پہلے معائنے میں نہیں دکھیں، اس لیے احتیاطاً آپ کو آنکھوں کے ماہر کے پاس بھیجا جا رہا ہے۔",
 };
 
+/** Result line for a case the second reader escalated: the main model's "no DR" label would contradict the referral. */
+export const SECOND_READER_LABEL: Record<Language, string> = {
+  en: "Possible signs of diabetic eye damage",
+  ur: "آنکھ پر شوگر کے اثر کی ممکنہ علامات",
+};
+
 /** Retake guidance per quality-gate issue code (ml/src/nazarai_ml/quality.py). */
 export const RETAKE_ADVICE: Record<string, Record<Language, string>> = {
   blurry: {

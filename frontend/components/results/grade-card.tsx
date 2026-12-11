@@ -38,11 +38,15 @@ export function GradeCard({ s }: { s: Graded }) {
           {URGENCY_INFO[s.urgency].action.ur}
         </p>
         <p className="mt-7 flex flex-wrap gap-x-6 gap-y-1 border-t border-current/15 pt-5 text-[0.9375rem]">
-          <span className="font-medium">
-            Grade {s.grade} · {g.short}
-          </span>
           {s.second_read_escalated ? (
             <span className="font-medium">Referred by the second reader</span>
+          ) : (
+            <span className="font-medium">
+              Grade {s.grade} · {g.short}
+            </span>
+          )}
+          {s.second_read_escalated ? (
+            <span className="opacity-80">Main model grade {s.grade}</span>
           ) : (
             <span className="opacity-80">Confidence {level ? CONFIDENCE_LABEL[level].toLowerCase() : "–"}</span>
           )}

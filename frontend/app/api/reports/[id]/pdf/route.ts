@@ -23,7 +23,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/reports/[id]/pdf
       age: s.age,
       diabetes_duration_years: s.diabetes_duration_years,
       grade: s.grade,
-      grade_label: s.grade_label,
+      grade_label: s.second_read_escalated
+        ? `${s.grade_label} (main model); referred because the MedSigLIP second reader flagged possible referable DR`
+        : s.grade_label,
       confidence: s.confidence,
       referable: s.referable,
       urgency: s.urgency,
