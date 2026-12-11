@@ -89,7 +89,7 @@ else
   gcloud builds submit "$STAGE" --tag="$IMAGE" --region="$REGION" "${G[@]}"
 fi
 gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" "${G[@]}" \
-  --cpu=8 --memory=8Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
+  --cpu=6 --memory=8Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
   --cpu-boost --allow-unauthenticated \
   --set-secrets="ML_SERVICE_API_KEY=$SECRET:latest"
 gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)' "${G[@]}"

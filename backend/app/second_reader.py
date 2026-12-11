@@ -32,6 +32,7 @@ class SecondReader:
         self._warm = False
         self.error: str | None = None
         self._lock = threading.Lock()  # one read at a time: it already uses every thread it is given
+        self._load_lock = threading.Lock()
         probe = json.loads(probe_path.read_text(encoding="utf-8")) if probe_path.exists() else {}
         self.model_id: str = probe.get("model_id", "")
         self.coef = np.asarray(probe.get("coef", []), dtype=np.float64)
@@ -42,8 +43,23 @@ class SecondReader:
     def ready(self) -> bool:
         return self.model is not None and self._warm
 
+    @property
+    def available(self) -> bool:
+        """Weights and probe are present and loading has not failed (it may not be loaded yet)."""
+        return bool(self.coef.size) and (self.model_dir / "config.json").exists() and self.error is None
+
+    def ensure_loaded(self) -> bool:
+        """Loads on first use, inside a request. Cloud Run gives an instance CPU only while it handles a
+        request, so a background load after startup would crawl. Returns whether the reader is ready."""
+        if self.ready or self.error:
+            return self.ready
+        with self._load_lock:
+            if not self.ready and not self.error:
+                self.load()
+        return self.ready
+
     def load(self) -> None:
-        """Blocking; run in a background thread so the main model serves while this loads."""
+        """Blocking. Call through ensure_loaded()."""
         try:
             if not self.coef.size:
                 raise FileNotFoundError(f"probe missing: {self.probe_path}")
@@ -59,8 +75,7 @@ class SecondReader:
                 raise ValueError(f"probe expects {self.coef.size}-d embeddings, model gives {model.config.hidden_size}")
             self.processor, self.model = processor, model
             torch.set_num_threads(self.threads)
-            self.read(np.zeros((448, 448, 3), np.uint8) + 60)  # warm-up before reporting ready
-            self._warm = True
+            self._warm = True  # the first real read doubles as the warm-up
             log.info("second reader %s ready in %.1f s", self.model_id, time.perf_counter() - t0)
         except Exception as exc:
             self.model = None

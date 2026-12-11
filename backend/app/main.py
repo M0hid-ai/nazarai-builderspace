@@ -14,7 +14,6 @@ from __future__ import annotations
 import hmac
 import json
 import logging
-import threading
 import time
 from contextlib import asynccontextmanager
 
@@ -45,10 +44,10 @@ async def lifespan(app: FastAPI):
     store = ModelStore(settings)
     store.load()
     app.state.store = store
-    # The second reader loads in the background: grading is available as soon as the main model is.
-    reader = SecondReader(settings.second_reader_dir, settings.second_reader_probe, settings.second_reader_threads)
-    app.state.second_reader = reader
-    threading.Thread(target=reader.load, name="second-reader-load", daemon=True).start()
+    # The second reader loads on first use (/second-read or /warm), inside a request: Cloud Run gives an
+    # instance CPU only while it handles one. Grading never waits for it.
+    app.state.second_reader = SecondReader(settings.second_reader_dir, settings.second_reader_probe,
+                                           settings.second_reader_threads)
     yield
 
 
@@ -92,7 +91,8 @@ def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         model=model_info(m) if m else None,
         gradcam_available=bool(m and m.torch_model is not None),
         metrics_available=settings.metrics_path.exists(),
-        second_reader_available=getattr(app.state, "second_reader", None) is not None and app.state.second_reader.ready,
+        second_reader_available=getattr(app.state, "second_reader", None) is not None and app.state.second_reader.available,
+        second_reader_loaded=getattr(app.state, "second_reader", None) is not None and app.state.second_reader.ready,
         app_env=settings.app_env,
         detail=store.error,
     )
@@ -129,8 +129,8 @@ async def gradcam(image: UploadFile = File(...), settings: Settings = Depends(ge
 
 def _second_read(data: bytes) -> SecondReadResponse:
     reader: SecondReader = app.state.second_reader
-    if not reader.ready:
-        raise HTTPException(503, f"second reader unavailable: {reader.error or 'loading'}")
+    if not reader.ensure_loaded():
+        raise HTTPException(503, f"second reader unavailable: {reader.error or 'not loaded'}")
     t0 = time.perf_counter()
     try:
         img = decode_image(data)
@@ -142,6 +142,14 @@ def _second_read(data: bytes) -> SecondReadResponse:
     return SecondReadResponse(model_id=reader.model_id, score=round(score, 5), threshold=reader.threshold,
                               flag=score >= reader.threshold,
                               timings_ms={"total": round((time.perf_counter() - t0) * 1000, 1)})
+
+
+@app.get("/warm")
+def warm() -> dict:
+    """Loads the second reader if it is not loaded yet (idempotent). The keep-warm schedule calls this, so
+    after a restart the model is in memory within minutes instead of on a patient's screening."""
+    reader: SecondReader = app.state.second_reader
+    return {"model_loaded": get_store().model is not None, "second_reader_loaded": reader.ensure_loaded()}
 
 
 @app.post("/second-read", response_model=SecondReadResponse, dependencies=[Depends(require_api_key)])

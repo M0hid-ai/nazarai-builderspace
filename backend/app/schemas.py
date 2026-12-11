@@ -65,6 +65,7 @@ class HealthResponse(BaseModel):
     gradcam_available: bool
     metrics_available: bool
     second_reader_available: bool = False
+    second_reader_loaded: bool = False
     app_env: str
     detail: str | None = None
 

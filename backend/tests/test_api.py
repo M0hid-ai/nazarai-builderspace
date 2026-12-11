@@ -71,3 +71,4 @@ def test_second_read_needs_key_and_reports_unavailable(client, demo_bytes):
     img = demo_bytes("grade0-no-dr.jpg")
     assert _post(client, img, headers={}, path="/second-read").status_code == 401
     assert _post(client, img, path="/second-read").status_code == 503
+    assert client.get("/warm").json() == {"model_loaded": True, "second_reader_loaded": False}
