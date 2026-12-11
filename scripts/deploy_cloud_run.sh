@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Build and deploy the NazarAI ML service to Google Cloud Run.
+#
+#   HF_TOKEN=... NAZARAI_MODEL_REPO=owner/repo bash scripts/deploy_cloud_run.sh            # build + deploy
+#   SETUP=1 HF_TOKEN=... NAZARAI_MODEL_REPO=owner/repo bash scripts/deploy_cloud_run.sh    # first run: registry, cleanup policy, secret
+#
+# HF_TOKEN is used only on this machine to fetch the private model artefacts, which are baked into the
+# private image. The service's X-API-Key lives in Secret Manager as $SECRET.
+# Cost guards: min 0 / max 1 instance, Artifact Registry keeps the 3 newest images.
+set -euo pipefail
+
+PROJECT="${GCP_PROJECT:-nazarai-gdg}"
+REGION="${GCP_REGION:-asia-southeast1}"   # Singapore, next to Vercel sin1 and Supabase
+SERVICE="${SERVICE:-nazarai-ml}"
+REPO="${AR_REPO:-nazarai}"
+SECRET="${SECRET:-nazarai-ml-api-key}"
+PYTHON="${PYTHON:-python}"
+: "${HF_TOKEN:?set HF_TOKEN (read access to the model repo)}"
+: "${NAZARAI_MODEL_REPO:?set NAZARAI_MODEL_REPO}"
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TAG="$(git -C "$ROOT" rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)"
+IMAGE="$REGION-docker.pkg.dev/$PROJECT/$REPO/$SERVICE:$TAG"
+G=(--project="$PROJECT" --quiet)
+
+if [[ "${SETUP:-0}" == "1" ]]; then
+  gcloud artifacts repositories describe "$REPO" --location="$REGION" "${G[@]}" >/dev/null 2>&1 ||
+    gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGION" "${G[@]}"
+  policy="$(mktemp)"
+  cat >"$policy" <<'EOF'
+[{"name": "keep-newest-3", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+ {"name": "delete-older", "action": {"type": "Delete"}, "condition": {"olderThan": "86400s"}}]
+EOF
+  gcloud artifacts repositories set-cleanup-policies "$REPO" --location="$REGION" --policy="$policy" --no-dry-run "${G[@]}"
+  if ! gcloud secrets describe "$SECRET" "${G[@]}" >/dev/null 2>&1; then
+    "$PYTHON" -c "import secrets; print(secrets.token_urlsafe(32), end='')" |
+      gcloud secrets create "$SECRET" --data-file=- --replication-policy=automatic "${G[@]}"
+  fi
+  number="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+  gcloud secrets add-iam-policy-binding "$SECRET" "${G[@]}" \
+    --member="serviceAccount:$number-compute@developer.gserviceaccount.com" \
+    --role=roles/secretmanager.secretAccessor >/dev/null
+fi
+
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir -p "$STAGE/backend" "$STAGE/ml" "$STAGE/weights"
+cp "$ROOT/backend/Dockerfile.cloudrun" "$STAGE/Dockerfile"
+cp "$ROOT/backend/requirements.txt" "$STAGE/backend/"
+cp -r "$ROOT/backend/app" "$STAGE/backend/app"
+cp -r "$ROOT/ml/src" "$ROOT/ml/reports" "$STAGE/ml/"
+find "$STAGE" -name __pycache__ -type d -prune -exec rm -rf {} +
+"$PYTHON" - "$STAGE/weights" <<'EOF'
+import os, sys
+from huggingface_hub import hf_hub_download
+for name in ("model_config.json", "model.onnx", "model.pt"):
+    hf_hub_download(os.environ["NAZARAI_MODEL_REPO"], name, token=os.environ["HF_TOKEN"], local_dir=sys.argv[1])
+    print("fetched", name)
+EOF
+rm -rf "$STAGE/weights/.cache"
+
+gcloud builds submit "$STAGE" --tag="$IMAGE" --region="$REGION" "${G[@]}"
+gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" "${G[@]}" \
+  --cpu=2 --memory=4Gi --min-instances=0 --max-instances=1 --concurrency=4 --timeout=120 \
+  --cpu-boost --allow-unauthenticated \
+  --set-secrets="ML_SERVICE_API_KEY=$SECRET:latest"
+gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)' "${G[@]}"
