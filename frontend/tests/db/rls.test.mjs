@@ -337,3 +337,51 @@ describe("latest-screening view", () => {
     await denied(as(null, "select 1 from public.patient_latest_screening"));
   });
 });
+
+describe("second reader (MedSigLIP)", () => {
+  let patient;
+  before(async () => {
+    patient = (await asService("select id from public.patients where clinic_id = $1 limit 1", [ids.clinicA])).rows[0].id;
+  });
+  const read = (sid, score) => asService("select (public.apply_second_read($1, $2, 0.227, 'medsiglip-test')).*", [sid, score]);
+
+  test("a flag escalates a non-referable result to a pending referral and notifies specialists", async () => {
+    const sid = await insertScreening(ids.clinicA, patient, ids.operatorA, "routine", 1);
+    await asService("insert into public.screening_reports (screening_id, language, body, generator) values ($1, 'en', 'old wording for routine', 'template')", [sid]);
+    const r = (await read(sid, 0.6)).rows[0];
+    assert.deepEqual(
+      [r.referable, r.urgency, r.referral_status, r.second_read_flag, r.second_read_escalated, r.grade],
+      [true, "refer", "pending", true, true, 1],
+    );
+    assert.equal((await asService("select count(*)::int as n from public.screening_reports where screening_id = $1", [sid])).rows[0].n, 0);
+    const n = await as(ids.specialistA, "select link, body from public.notifications where kind = 'referral' and link = $1", [`/screenings/${sid}`]);
+    assert.ok(n.rows.some((x) => /second reader/.test(x.body)));
+  });
+
+  test("it never downgrades: a low score on an urgent result changes nothing but the record", async () => {
+    const sid = await insertScreening(ids.clinicA, patient, ids.operatorA, "urgent", 3);
+    const r = (await read(sid, 0.01)).rows[0];
+    assert.deepEqual([r.referable, r.urgency, r.second_read_flag, r.second_read_escalated], [true, "urgent", false, false]);
+  });
+
+  test("a low score on a routine result stays routine; a second call is ignored", async () => {
+    const sid = await insertScreening(ids.clinicA, patient, ids.operatorA, "routine", 0);
+    const r = (await read(sid, 0.1)).rows[0];
+    assert.deepEqual([r.referable, r.urgency, r.referral_status, r.second_read_escalated], [false, "routine", "not_required", false]);
+    const again = (await read(sid, 0.99)).rows[0];
+    assert.deepEqual([again.urgency, Number(again.second_read_score).toFixed(2)], ["routine", "0.10"]);
+  });
+
+  test("rejected images are never read, and signed-in users cannot call it", async () => {
+    const { rows } = await asService(
+      `insert into public.screenings (clinic_id, patient_id, created_by, quality_ok, model_version, model_trained)
+       values ($1, $2, $3, false, 'test', true) returning id`, [ids.clinicA, patient, ids.operatorA]);
+    const r = (await read(rows[0].id, 0.9)).rows[0];
+    assert.equal(r.id, null);
+    const sid = await insertScreening(ids.clinicA, patient, ids.operatorA, "routine", 0);
+    for (const uid of [ids.operatorA, ids.specialistA, ids.adminA, ids.patientUser]) {
+      await denied(as(uid, "select public.apply_second_read($1, 0.9, 0.227, 'x')", [sid]));
+    }
+    await denied(as(null, "select public.apply_second_read($1, 0.9, 0.227, 'x')", [sid]));
+  });
+});
