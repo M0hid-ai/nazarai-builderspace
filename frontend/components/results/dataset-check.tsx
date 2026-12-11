@@ -15,13 +15,15 @@ function urgencyFor(grade: number): Urgency {
 }
 
 /**
- * "Check it yourself": for a bundled IDRiD sample, the dataset's expert label next to NazarAI's reading.
+ * "Check it yourself": for a bundled sample (IDRiD or Messidor-2), the dataset's expert label next to NazarAI's reading.
  * Shown only on the result, never in the gallery, and stated plainly whether they agree.
  */
 export function DatasetCheck({ s }: { s: ScreeningRecord & { grade: number; urgency: Urgency } }) {
   const ref = useSyncExternalStore(noop, () => sampleRefKey(s.id), () => "");
   if (!ref) return null;
-  const [number, grade] = ref.split(":").map(Number) as [number, number];
+  const [numberText, gradeText, dataset = "IDRiD"] = ref.split(":");
+  const number = Number(numberText);
+  const grade = Number(gradeText);
   const sameGrade = grade === s.grade;
   const sameAction = urgencyFor(grade) === s.urgency;
   const verdict = sameGrade
@@ -37,7 +39,7 @@ export function DatasetCheck({ s }: { s: ScreeningRecord & { grade: number; urge
     <div className="rounded-[20px] border border-white/10 bg-[#121418] p-5 text-[0.9375rem]">
       <p className="text-[0.8125rem] font-medium text-muted-foreground">Check it yourself</p>
       <p className="mt-2 leading-relaxed text-ink-muted">
-        This was Sample {number} from the public IDRiD dataset. Its expert label is{" "}
+        This was Sample {number} from the public {dataset} dataset. Its expert label is{" "}
         <span className="font-medium text-foreground">
           grade {grade} · {GRADES[grade]?.short}
         </span>
@@ -58,5 +60,5 @@ export function DatasetCheck({ s }: { s: ScreeningRecord & { grade: number; urge
 /** A primitive snapshot for useSyncExternalStore: "number:grade", or "" when this was not a sample. */
 function sampleRefKey(id: string): string {
   const r = loadSampleReference(id);
-  return r ? `${r.number}:${r.grade}` : "";
+  return r ? `${r.number}:${r.grade}:${r.dataset ?? "IDRiD"}` : "";
 }

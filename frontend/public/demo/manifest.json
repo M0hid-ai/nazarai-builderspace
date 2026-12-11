@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0",
-  "attribution": "IDRiD dataset (c) Prasanna Porwal, Samiksha Pachade and Manesh Kokare, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid via https://huggingface.co/datasets/amin-nejad/idrid-disease-grading (test split). Images were resized to 1400px width; no other changes.",
+  "attribution": "Samples 1-6: IDRiD dataset (c) Prasanna Porwal, Samiksha Pachade and Manesh Kokare, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), resized to 1400px width. Sample 7: Messidor-2 (ADCIS / LaTIM, https://www.adcis.net/en/third-party/messidor2/), research and educational use, resized to 1400px width.",
   "images": [
     {
       "id": "grade0-no-dr",
@@ -57,6 +57,16 @@
       ],
       "source": "IDRiD disease-grading test set",
       "source_index": 31
+    },
+    {
+      "id": "second-reader-catch",
+      "file": "second-reader-catch.jpg",
+      "reference_grade": 2,
+      "expected_quality_ok": true,
+      "quality_issues": [],
+      "dataset": "Messidor-2",
+      "source": "Messidor-2 (index 1418 of the HF mirror sngsfydy/Messidor2)",
+      "source_index": 1418
     }
   ]
 }

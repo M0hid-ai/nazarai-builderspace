@@ -12,6 +12,8 @@ export interface SampleReference {
   number: number;
   /** The dataset's expert grade, 0-4. */
   grade: number;
+  /** Public dataset the photo comes from (default IDRiD). */
+  dataset?: string;
 }
 
 function read(): Record<string, SampleReference> {

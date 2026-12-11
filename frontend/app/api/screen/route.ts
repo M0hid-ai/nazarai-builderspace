@@ -28,8 +28,8 @@ export const maxDuration = 120;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-/** The bundled IDRiD sample photos (public/demo/<id>.jpg, listed in public/demo/manifest.json). */
-const SAMPLE_IDS = ["grade0-no-dr", "grade1-mild", "grade2-moderate", "grade3-severe", "grade4-proliferative", "unsuitable-low-quality"] as const;
+/** The bundled sample photos (public/demo/<id>.jpg, listed in public/demo/manifest.json): six from IDRiD, one from Messidor-2. */
+const SAMPLE_IDS = ["grade0-no-dr", "grade1-mild", "grade2-moderate", "grade3-severe", "grade4-proliferative", "unsuitable-low-quality", "second-reader-catch"] as const;
 
 const Body = z
   .object({

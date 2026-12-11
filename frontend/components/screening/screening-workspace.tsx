@@ -79,9 +79,12 @@ export function ScreeningWorkspace({ initialPatient, sampleCase = null }: { init
       if (!res.ok) throw new Error();
       const blob = await res.blob();
       const number = s.number ?? sampleNumberOf(s.id);
-      return select(new File([blob], `sample-${number}.jpg`, { type: "image/jpeg" }), "sample", s.id, `Sample photo ${number} (IDRiD, CC BY 4.0)`, {
+      const dataset = s.dataset ?? "IDRiD";
+      const credit = dataset === "IDRiD" ? "IDRiD, CC BY 4.0" : dataset;
+      return select(new File([blob], `sample-${number}.jpg`, { type: "image/jpeg" }), "sample", s.id, `Sample photo ${number} (${credit})`, {
         number,
         grade: s.reference_grade,
+        dataset,
       });
     } catch {
       setError("Could not load the sample image.");

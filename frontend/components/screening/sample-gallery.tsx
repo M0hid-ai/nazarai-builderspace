@@ -12,6 +12,8 @@ export interface SampleImage {
   file: string;
   reference_grade: number;
   expected_quality_ok: boolean;
+  /** Public dataset the photo comes from; IDRiD when absent. */
+  dataset?: string;
   /** 1-based position in the gallery; set by the gallery, not the manifest. */
   number?: number;
 }
@@ -23,8 +25,9 @@ interface Manifest {
 
 /* Samples are shown as "Sample 1-6" in a fixed mixed order, so neither the label nor the position gives away
    the dataset grade before the model has read the photo. Presenter key:
-   1 = grade 3 · 2 = grade 0 · 3 = unsuitable photo · 4 = grade 2 · 5 = grade 4 · 6 = grade 1 */
-const DISPLAY_ORDER = ["grade3-severe", "grade0-no-dr", "unsuitable-low-quality", "grade2-moderate", "grade4-proliferative", "grade1-mild"];
+   1 = grade 3 · 2 = grade 0 · 3 = unsuitable photo · 4 = grade 2 · 5 = grade 4 · 6 = grade 1
+   7 = Messidor-2 grade 2 that the main model reads as grade 0 and the MedSigLIP second reader escalates */
+const DISPLAY_ORDER = ["grade3-severe", "grade0-no-dr", "unsuitable-low-quality", "grade2-moderate", "grade4-proliferative", "grade1-mild", "second-reader-catch"];
 
 /** "Sample N" for a sample id, as the gallery numbers it. */
 export function sampleNumberOf(id: string): number {
@@ -61,9 +64,9 @@ export function SampleGallery({ selectedId, disabled, onSelect }: { selectedId: 
 
   return (
     <div>
-      <ul className="grid grid-cols-3 gap-4 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
+      <ul className="grid grid-cols-4 gap-4 sm:grid-cols-7 lg:grid-cols-4 xl:grid-cols-7">
         {!manifest &&
-          Array.from({ length: 6 }).map((_, i) => (
+          Array.from({ length: 7 }).map((_, i) => (
             <li key={i}>
               <Skeleton className="aspect-square rounded-full" />
             </li>

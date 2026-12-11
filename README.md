@@ -165,7 +165,7 @@ a reference point, not a head-to-head comparison.
 **Datasets**
 - APTOS 2019 Blindness Detection: Kaggle competition data (Aravind Eye Hospital, India), competition rules licence: https://www.kaggle.com/c/aptos2019-blindness-detection. **Training and validation data.**
 - EyePACS / Kaggle Diabetic Retinopathy Detection (2015): **training and validation data**, used via the pre-resized community copy `tanlikesmath/diabetic-retinopathy-resized`; competition rules licence: https://www.kaggle.com/c/diabetic-retinopathy-detection
-- Messidor-2 (ADCIS / LaTIM, France), research use: https://www.adcis.net/en/third-party/messidor2/ (grades via the mirror https://huggingface.co/datasets/sngsfydy/Messidor2). Second external test set only.
+- Messidor-2 (ADCIS / LaTIM, France), research use: https://www.adcis.net/en/third-party/messidor2/ (grades via the mirror https://huggingface.co/datasets/sngsfydy/Messidor2). Second external test set, and one bundled demo photo (sample 7, index 1418: expert grade 2, which the main model reads as grade 0 and MedSigLIP escalates), resized to 1400 px and credited in `frontend/public/demo/manifest.json`.
 - IDRiD: Indian Diabetic Retinopathy Image Dataset, © Porwal, Pachade & Kokare, **CC BY 4.0**: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (mirror: https://huggingface.co/datasets/amin-nejad/idrid-disease-grading). External test set and the 6 bundled demo images (resized to 1400 px; see `demo_images/manifest.json`).
 
 **Pretrained weights**: timm `efficientnet_b3` ImageNet weights (Apache-2.0, via Hugging Face Hub).
