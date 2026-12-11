@@ -272,6 +272,7 @@ export function VoiceCounsellor({ screeningId, lang }: { screeningId: string; la
           {transcript.slice(-8).map((l, i) => (
             <li
               key={i}
+              dir="auto"
               className={cn(
                 "rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed",
                 l.who === "counsellor" ? "bg-white/[0.04]" : "border border-white/[0.07] text-muted-foreground",
