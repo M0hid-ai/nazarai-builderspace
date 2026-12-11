@@ -5,24 +5,37 @@
 > NazarAI checks it, grades it and decides in seconds who must see an eye specialist, so specialists only see the
 > patients who need them.
 
-**Capital Youth Expo Hackathon 2026, Innovation Sprint, Track 2: Healthcare (04-HK). Team Initial Commit.**
+**GDG BuilderSpace Challenge 2026 (GDG on Campus IST × GDG Islamabad), Healthcare, Diagnostics and Patient Support. Team Initial Commit.**
+First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthcare). The CYE submission stays frozen at https://nazarai-jade.vercel.app.
 
 | | |
 |---|---|
-| Live app | https://nazarai-jade.vercel.app |
+| Live app | https://nazarai-builderspace.vercel.app |
 | Video walkthrough (1:52) | https://www.youtube.com/watch?v=dTGZ_rhY4T0 |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
-| Code | https://github.com/InitialCommit-CYE/nazarai |
+| Code | https://github.com/M0hid-ai/nazarai-builderspace |
 
 Screening / triage support only. **Not a medical diagnosis.**
 
+## Google technology in NazarAI
+Each Google tool does one job in the screening path, from the photo to the specialist visit.
+
+| Google technology | What it does in NazarAI | Where |
+|---|---|---|
+| **Cloud Run** (+ Artifact Registry, Secret Manager) | Runs the ML service: quality gate, ONNX grading, Grad-CAM heatmap, PDF referral slip. Scales to zero; 1.6–2.1 s per image warm | `backend/Dockerfile.cloudrun`, `scripts/deploy_cloud_run.sh` |
+| **Gemini on Vertex AI** (structured output) | Writes the patient's explanation in plain Urdu or English, only from the stored result. It cannot change the grade or referral; output that fails validation falls back to the fixed template | `frontend/lib/server/report.ts` |
+| **Google Maps Platform**: Places API (New), Routes API | Shows every referred patient the 3 nearest eye hospitals by drive time, with directions, so a referral turns into a visit | `frontend/lib/server/maps.ts`, `components/results/nearest-eye-care.tsx` |
+| **Kaggle** | GPUs for training the grading model | `ml/notebooks/` |
+
+In progress: **MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one. It ships only if it passes go/no-go criteria fixed in advance on Messidor-2 (see [DECISIONS.md](DECISIONS.md)).
+
 ## For judges: try it in about 60 seconds
 
-**[Open the demo as the health worker](https://nazarai-jade.vercel.app/auth/demo?as=health-worker)**: one click, no sign-up, straight to the screening page.
+**[Open the demo as the health worker](https://nazarai-builderspace.vercel.app/auth/demo?as=health-worker)**: one click, no sign-up, straight to the screening page.
 
 1. Press **Try a sample case**. It picks a demo patient and a public retina photo, runs the screening, and opens the result: the decision in English and Urdu, the heatmap, and the dataset's own expert label so you can check the model yourself.
 2. Go back to **Screen**, pick any patient and choose **Sample 3**: a blurry photo. The quality gate rejects it with retake advice instead of grading it.
-3. On the result, press **Switch to specialist** in the guide (or open [the specialist view](https://nazarai-jade.vercel.app/auth/demo?as=eye-specialist)) to see the referral arrive in the worklist, urgent first.
+3. On the result, press **Switch to specialist** in the guide (or open [the specialist view](https://nazarai-builderspace.vercel.app/auth/demo?as=eye-specialist)) to see the referral arrive in the worklist, urgent first.
 
 Patients are synthetic and photos come from the public IDRiD dataset. The five sample patients cannot be edited or deleted, so the demo stays the same for the next person.
 
@@ -65,8 +78,10 @@ cases on the external test, so it is combined with **EyePACS** (US screening pho
 ```
 Browser ─► Vercel (Next.js pages + /api/* gateway) ─► Supabase (PostgreSQL · private Storage · Realtime)
                      │
-                     └────► Hugging Face Space: FastAPI ML service
-                            (quality gate · ONNX grading · Grad-CAM · PDF)
+                     ├────► Google Cloud Run: FastAPI ML service
+                     │      (quality gate · ONNX grading · Grad-CAM · PDF)
+                     ├────► Gemini on Vertex AI (report wording, template fallback)
+                     └────► Google Maps Platform: Places + Routes (nearest eye care, drive time)
 Browser ─► Supabase Storage via short-lived signed upload URL (image deleted right after inference)
 ```
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) ·
@@ -76,16 +91,18 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API_DOCUMENTATION
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, lucide-react, Recharts, on Vercel |
 | Backend / data | Supabase Auth, Supabase PostgreSQL (Row Level Security, audit log), Supabase Storage (private bucket), Supabase Realtime |
-| ML service | Python 3.12, FastAPI, ONNX Runtime, PyTorch + timm, OpenCV, pytorch-grad-cam, ReportLab, on Hugging Face Spaces (Docker) |
+| ML service | Python 3.12, FastAPI, ONNX Runtime, PyTorch + timm, OpenCV, pytorch-grad-cam, ReportLab, on Google Cloud Run |
 | Training | Kaggle GPU notebooks, PyTorch, timm, albumentations, scikit-learn |
-| Patient reports | Fixed bilingual templates (Urdu / English); an optional LLM layer can reword the explanation paragraph only |
+| Patient reports | Gemini on Vertex AI rewords the explanation paragraph only (Urdu / English); fixed bilingual templates as fallback |
+| Referral follow-up | Google Maps Platform: Places API (New) Text Search + Routes API route matrix |
 
-### Why this hosting (all free tiers)
+### Why this hosting
 | Need | Choice | Why not the alternatives |
 |---|---|---|
 | Web app + API gateway | **Vercel Hobby** | Built for Next.js; deploys from GitHub on every push. Netlify / Cloudflare Pages support Next.js 16 server routes less directly. |
 | Database, image upload, live queue | **Supabase Free** | The only free service with Postgres + private file storage + realtime in one place. Neon has no storage or realtime; Firebase would need a rewrite to a document database. |
-| ML inference | **Hugging Face Spaces (Docker, CPU Basic: 2 vCPU, 16 GB)** | Since mid-2026 a Docker Space needs HF PRO ($9/month); the CPU Basic hardware itself has no hourly cost. Cheapest option that fits ONNX + PyTorch Grad-CAM: Render's free tier (512 MB) is too small; Railway and Fly.io have no lasting free tier. Live: https://hassanali0987654-nazarai-ml.hf.space/health |
+| ML inference | **Google Cloud Run** (2 vCPU, 4 GiB, min 0 / max 1 instance, `asia-southeast1`) | Scales to zero, so it costs nothing idle; weights are baked into a private image, so no model-hub token at runtime. The CYE deployment used Hugging Face Spaces (Docker, CPU Basic), which needs HF PRO. |
+| (CYE) ML inference | **Hugging Face Spaces (Docker, CPU Basic: 2 vCPU, 16 GB)** | Since mid-2026 a Docker Space needs HF PRO ($9/month); the CPU Basic hardware itself has no hourly cost. Cheapest option that fits ONNX + PyTorch Grad-CAM: Render's free tier (512 MB) is too small; Railway and Fly.io have no lasting free tier. Live: https://hassanali0987654-nazarai-ml.hf.space/health |
 
 ## Repository
 ```
@@ -122,13 +139,15 @@ Model `efficientnet_b3-384-202611251638`: EfficientNet-B3, 384 px, trained on 33
 All numbers are from `ml/reports/metrics.json`, measured with the served ONNX model (CPU, 4-view TTA) and the deployed
 referral rule (grade ≥ 2 or score ≥ 0.3372, chosen on validation for ≥ 90% sensitivity).
 
-| Referable DR (grade ≥ 2) | Validation (APTOS + EyePACS, n = 5,541) | External test (IDRiD, n = 516) | IDx-DR (reported) |
-|---|---|---|---|
-| Sensitivity | 90.1% | **99.4%** (321/323) | 87% |
-| Specificity | 86.0% | **61.7%** (119/193) | 90% |
-| PPV / NPV | 64.2% / 96.9% | 81.3% / 98.4% | not reported |
-| AUC-ROC | 0.949 | **0.984** | not reported |
-| QWK (5 grades) | 0.842 | **0.856** | n/a |
+| Referable DR (grade ≥ 2) | Validation (APTOS + EyePACS, n = 5,541) | External test (IDRiD, n = 516) | External test 2 (Messidor-2, n = 1,744) | IDx-DR (reported) |
+|---|---|---|---|---|
+| Sensitivity | 90.1% | **99.4%** (321/323) | **93.9%** (429/457) | 87% |
+| Specificity | 86.0% | **61.7%** (119/193) | **74.2%** | 90% |
+| PPV / NPV | 64.2% / 96.9% | 81.3% / 98.4% | not computed | not reported |
+| AUC-ROC | 0.949 | **0.984** | **0.948** (95% CI 0.934–0.959) | not reported |
+| QWK (5 grades) | 0.842 | **0.856** | not computed | n/a |
+
+Messidor-2 (France) was added on 11 Dec 2026 as a second external test that played no part in training, thresholds or model selection: `ml/reports/messidor2_external.json`.
 
 Mean CPU inference 0.45 s/image (p95 0.58 s, without Grad-CAM). Plots: `ml/reports/roc.png`, `ml/reports/confusion_matrix_*.png`.
 
@@ -142,6 +161,7 @@ a reference point, not a head-to-head comparison.
 **Datasets**
 - APTOS 2019 Blindness Detection: Kaggle competition data (Aravind Eye Hospital, India), competition rules licence: https://www.kaggle.com/c/aptos2019-blindness-detection. **Training and validation data.**
 - EyePACS / Kaggle Diabetic Retinopathy Detection (2015): **training and validation data**, used via the pre-resized community copy `tanlikesmath/diabetic-retinopathy-resized`; competition rules licence: https://www.kaggle.com/c/diabetic-retinopathy-detection
+- Messidor-2 (ADCIS / LaTIM, France), research use: https://www.adcis.net/en/third-party/messidor2/ (grades via the mirror https://huggingface.co/datasets/sngsfydy/Messidor2). Second external test set only.
 - IDRiD: Indian Diabetic Retinopathy Image Dataset, © Porwal, Pachade & Kokare, **CC BY 4.0**: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (mirror: https://huggingface.co/datasets/amin-nejad/idrid-disease-grading). External test set and the 6 bundled demo images (resized to 1400 px; see `demo_images/manifest.json`).
 
 **Pretrained weights**: timm `efficientnet_b3` ImageNet weights (Apache-2.0, via Hugging Face Hub).
@@ -149,13 +169,13 @@ a reference point, not a head-to-head comparison.
 **Libraries**: PyTorch, torchvision, timm, ONNX, ONNX Runtime, OpenCV, albumentations, scikit-learn, SciPy, NumPy,
 pandas, matplotlib, pytorch-grad-cam, FastAPI, Uvicorn, Pydantic, ReportLab, arabic-reshaper, python-bidi,
 huggingface_hub, pytest; Next.js, React, Tailwind CSS, shadcn/ui (Radix UI, `cn`, class-variance-authority),
-lucide-react, Recharts, Zod, @supabase/supabase-js, @supabase/ssr, @anthropic-ai/sdk (optional report wording, not enabled in the
-deployment). Testing: Playwright (visual checks), PGlite (embedded Postgres for the RLS test suite), Node test runner.
+lucide-react, Recharts, Zod, @supabase/supabase-js, @supabase/ssr. Testing: Playwright (visual checks), PGlite (embedded Postgres for the RLS test suite), Node test runner.
 
 **Fonts**: Archivo (SIL OFL, web), IBM Plex Mono (SIL OFL, web), both via `next/font/google`, Noto Nastaliq Urdu (SIL OFL, web), Noto Naskh Arabic (SIL OFL, PDF; licence in `backend/app/fonts/OFL.txt`).
 
-**APIs & hosting**: Vercel (frontend) · Supabase (auth, database, storage, realtime) · Hugging Face Spaces (ML service) and
-Hub (model weights) · Kaggle (training GPUs).
+**APIs & hosting**: Vercel (frontend) · Supabase (auth, database, storage, realtime) · Google Cloud Run, Artifact Registry and
+Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Google Maps Platform: Places API (New) and Routes API
+(nearest eye care) · Hugging Face Hub (model weights; Spaces hosted the CYE deployment) · Kaggle (training GPUs).
 
 ## Intended use, limitations and safety
 - For screening adults with diabetes by trained health workers; every referral should be confirmed by an eye specialist.
