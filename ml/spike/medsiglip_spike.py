@@ -64,17 +64,18 @@ def embed(df: pd.DataFrame, cache: Path, model_id: str, token: str, batch: int =
             return e
     import torch
     from PIL import Image
-    from transformers import AutoModel, AutoProcessor
+    from transformers import AutoImageProcessor, AutoModel
 
-    torch.set_num_threads(os.cpu_count() or 4)
+    torch.set_num_threads(max(1, (os.cpu_count() or 4) - 2))  # leave headroom so the laptop stays usable
     model = AutoModel.from_pretrained(model_id, token=token).eval()
-    proc = AutoProcessor.from_pretrained(model_id, token=token)
+    proc = AutoImageProcessor.from_pretrained(model_id, token=token)  # images only: no tokenizer needed
     out, t0 = [], time.time()
     for i in range(0, len(df), batch):
         imgs = [Image.fromarray(fundus_square(b)) for b in df.img.iloc[i:i + batch]]
         with torch.inference_mode():
             px = proc(images=imgs, return_tensors="pt")["pixel_values"]
             f = model.get_image_features(pixel_values=px)
+            f = getattr(f, "pooler_output", f)  # newer transformers return an output object
         out.append(torch.nn.functional.normalize(f, dim=-1).numpy())
         done = i + len(imgs)
         print(f"  embed {cache.stem}: {done}/{len(df)}  {(time.time() - t0) / done:.2f}s/img", flush=True)
