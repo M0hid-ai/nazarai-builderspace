@@ -55,7 +55,7 @@ Hard rules:
 - Write 2 short paragraphs, at most 110 words in total, in the requested language only.
 - For Urdu: use simple everyday Urdu in Urdu script (you may keep the word "ریٹینا"), no English words.`;
 
-function factsFor(s: ScreeningRecord, lang: Language) {
+export function factsFor(s: ScreeningRecord, lang: Language) {
   const g = GRADES[s.grade ?? 0];
   const urgency = s.urgency ?? "refer";
   return {

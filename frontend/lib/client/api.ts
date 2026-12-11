@@ -112,6 +112,16 @@ export function getFacilities(id: string, origin?: { lat: number; lng: number })
   return request<FacilitiesResponse>(`/api/screenings/${id}/facilities`, { method: "POST", body: JSON.stringify(origin ?? {}) });
 }
 
+export interface CounselTicket {
+  url: string;
+  ticket: string;
+  expires_at: string;
+}
+
+export function getCounselTicket(id: string, language: Language) {
+  return request<CounselTicket>(`/api/screenings/${id}/counsel`, { method: "POST", body: JSON.stringify({ language }) });
+}
+
 export function pdfUrl(id: string, language: Language) {
   return `/api/reports/${id}/pdf?lang=${language}`;
 }

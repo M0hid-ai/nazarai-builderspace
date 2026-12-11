@@ -30,6 +30,10 @@ export const env = {
   geminiTimeoutMs: () => Math.max(10_000, Number(process.env.GEMINI_TIMEOUT_MS) || 15_000),
   geminiConfigured: () =>
     Boolean(process.env.VERTEX_API_KEY?.trim() && process.env.VERTEX_PROJECT?.trim() && process.env.GEMINI_MODEL?.trim()),
+  /** Voice counsellor: the Cloud Run relay to Gemini Live, and the secret both sides use to sign tickets. */
+  liveRelayUrl: () => (process.env.LIVE_RELAY_URL?.trim() ?? "").replace(/\/+$/, ""),
+  liveTicketSecret: () => process.env.LIVE_TICKET_SECRET?.trim() ?? "",
+  liveConfigured: () => Boolean(process.env.LIVE_RELAY_URL?.trim() && process.env.LIVE_TICKET_SECRET?.trim()),
   /** Development-only escape hatch to display results from the UNTRAINED pipeline-test model. */
   allowUntrainedModel: () => process.env.NODE_ENV !== "production" && process.env.ALLOW_UNTRAINED_MODEL === "true",
   storageBucket: () => process.env.SUPABASE_STORAGE_BUCKET?.trim() || "retina-uploads",
