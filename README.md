@@ -28,7 +28,7 @@ Each Google tool does one job in the screening path, from the photo to the speci
 | **Google Maps Platform**: Places API (New), Routes API | Shows every referred patient the 3 nearest eye hospitals by drive time, with directions, so a referral turns into a visit | `frontend/lib/server/maps.ts`, `components/results/nearest-eye-care.tsx` |
 | **Kaggle** | GPUs for training the grading model | `ml/notebooks/` |
 
-In progress: **MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one. It ships only if it passes go/no-go criteria fixed in advance on Messidor-2 (see [DECISIONS.md](DECISIONS.md)).
+**MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one, **passed** the go/no-go criteria fixed in advance. On Messidor-2 (1,744 images neither model had seen), its probe reached AUC 0.945, and adding it raised referable sensitivity from 93.9% to 96.3% (11 of the 28 missed cases caught) for a 3.4-point specificity cost ([report](ml/reports/medsiglip_spike.json), [DECISIONS.md](DECISIONS.md)). Integration into the live pipeline is in progress.
 
 ## For judges: try it in about 60 seconds
 

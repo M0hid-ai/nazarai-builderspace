@@ -1,0 +1,63 @@
+{
+  "model_id": "google/medsiglip-448",
+  "probe_trained_on": "IDRiD (516 images)",
+  "probe_threshold": 0.227,
+  "probe_oof_auc_idrid": 0.9891,
+  "test_set": "Messidor-2",
+  "all_images": {
+    "n": 1744,
+    "referable": 457,
+    "probe": {
+      "auc": 0.9453,
+      "auc_95ci": [
+        0.932,
+        0.9582
+      ],
+      "sens": 0.86,
+      "spec": 0.9037
+    },
+    "main": {
+      "auc": 0.9482,
+      "sens": 0.9387,
+      "spec": 0.742
+    },
+    "main_or_probe": {
+      "sens": 0.9628,
+      "spec": 0.7078
+    },
+    "rescued_referable": 11,
+    "extra_false_referrals": 44,
+    "spec_drop": 0.0342
+  },
+  "quality_gate_accepted": {
+    "n": 1728,
+    "referable": 455,
+    "probe": {
+      "auc": 0.9456,
+      "auc_95ci": [
+        0.9313,
+        0.9589
+      ],
+      "sens": 0.8615,
+      "spec": 0.9026
+    },
+    "main": {
+      "auc": 0.9478,
+      "sens": 0.9385,
+      "spec": 0.7423
+    },
+    "main_or_probe": {
+      "sens": 0.9626,
+      "spec": 0.7078
+    },
+    "rescued_referable": 11,
+    "extra_false_referrals": 44,
+    "spec_drop": 0.0346
+  },
+  "go_criteria": {
+    "a_auc": true,
+    "b_spec_drop": true,
+    "c_never_downgrades": true
+  },
+  "verdict": "GO"
+}

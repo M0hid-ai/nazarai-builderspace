@@ -98,3 +98,8 @@ One line per significant decision. Newest last.
   - Caps: 5-minute sessions, 4 at once, 150 a day, max 1 instance, gateway rate limit 6 tickets a minute.
   - Half duplex: the microphone is not sent while the counsellor speaks, so it cannot hear and interrupt itself through the speaker.
   - Tested locally: a valid ticket got a spoken Urdu explanation and an answer to a follow-up question; replayed, expired and forged tickets were refused.
+- **MedSigLIP second-reader spike: GO (2026-12-11, `ml/reports/medsiglip_spike.json`).** Embeddings computed on a Colab T4 (`ml/spike/medsiglip_embed_colab.ipynb`); every image matched the local data by md5 and grade before analysis.
+  - Probe trained on IDRiD only (out-of-fold AUC 0.989); threshold 0.227 set at 90% out-of-fold specificity on IDRiD.
+  - Messidor-2 (1,744 images, never seen by either model): probe AUC **0.945** (95% CI 0.932–0.958), sens 86.0%, spec 90.4%.
+  - Rule "refer if the main model OR the probe says refer": sensitivity **93.9% → 96.3%**, specificity 74.2% → 70.8% (**−3.4 points**). It catches **11 of the 28** referable cases the main model missed, at the cost of 44 extra referrals among 1,287 non-referable eyes.
+  - Pre-registered criteria: (a) AUC ≥ 0.85 ✓, (b) specificity drop ≤ 5 points ✓, (c) never downgrades ✓ (by construction: OR rule).
