@@ -93,6 +93,25 @@ export function getReport(id: string, language: Language, regenerate = false) {
   return request<ReportResponse>(`/api/reports/${id}`, { method: "POST", body: JSON.stringify({ language, regenerate }) });
 }
 
+export interface Facility {
+  id: string;
+  name: string;
+  address: string;
+  maps_url: string;
+  location: { lat: number; lng: number };
+  drive_seconds: number | null;
+  distance_meters: number | null;
+}
+
+export interface FacilitiesResponse {
+  origin: { lat: number; lng: number; source: "device" | "default" };
+  facilities: Facility[];
+}
+
+export function getFacilities(id: string, origin?: { lat: number; lng: number }) {
+  return request<FacilitiesResponse>(`/api/screenings/${id}/facilities`, { method: "POST", body: JSON.stringify(origin ?? {}) });
+}
+
 export function pdfUrl(id: string, language: Language) {
   return `/api/reports/${id}/pdf?lang=${language}`;
 }
