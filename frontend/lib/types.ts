@@ -135,7 +135,7 @@ export interface ReportResponse {
   screening_id: string;
   language: Language;
   body: string;
-  generator: "claude" | "template";
+  generator: "gemini" | "claude" | "template";
   llm_model: string | null;
   created_at: string;
 }

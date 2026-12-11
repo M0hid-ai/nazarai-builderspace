@@ -105,7 +105,7 @@ export function PatientReport() {
         <LanguageSwitcher value={lang} onChange={setLang} />
         <div className="flex flex-wrap gap-2">
           {/* Only reworded reports can be regenerated; the fixed template would come back identical. */}
-          {report?.generator === "claude" && (
+          {report && report.generator !== "template" && (
             <Button variant="outline" onClick={regenerate} disabled={loading}>
               <RefreshCcw className={loading ? "animate-spin" : undefined} /> Regenerate
             </Button>
@@ -178,13 +178,15 @@ export function PatientReport() {
         </div>
 
         <footer dir="ltr" className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-3 text-xs text-muted-foreground">
-          {report?.generator === "claude" ? (
-            <Badge variant="secondary" className="gap-1"><Sparkles className="size-3" /> Wording by Claude ({report.llm_model})</Badge>
+          {report && report.generator !== "template" ? (
+            <Badge variant="secondary" className="gap-1">
+              <Sparkles className="size-3" /> Wording by {report.generator === "gemini" ? "Gemini on Vertex AI" : "Claude"} ({report.llm_model})
+            </Badge>
           ) : report ? (
             <Badge variant="secondary" className="gap-1"><FileText className="size-3" /> Standard approved template</Badge>
           ) : null}
           <span>
-            {report?.generator === "claude"
+            {report && report.generator !== "template"
               ? "The explanation is generated only from the stored model result. The grade, referral and disclaimer are fixed texts and cannot be changed by the language model."
               : "Fixed wording in English and Urdu, filled in only from the stored model result."}
           </span>

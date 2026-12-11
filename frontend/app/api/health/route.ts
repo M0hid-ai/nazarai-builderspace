@@ -16,7 +16,9 @@ export async function GET() {
     ml_service: { ok: false },
     llm: {
       ok: true,
-      detail: env.anthropicApiKey() ? `Claude (${env.anthropicModel()})` : "ANTHROPIC_API_KEY not set: fixed template reports",
+      detail: env.geminiConfigured()
+        ? `Gemini on Vertex AI (${env.geminiModel()}), template fallback`
+        : "Gemini not configured: fixed template reports",
     },
   };
 
