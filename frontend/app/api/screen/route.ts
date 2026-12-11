@@ -139,7 +139,7 @@ export async function POST(req: Request) {
 
     const img = result.images;
     const response: ScreenResponse = {
-      screening: saved as unknown as ScreeningRecord,
+      screening: { ...(saved as unknown as ScreeningRecord), second_read_pending: env.secondReadPending(saved as unknown as ScreeningRecord) },
       images: img
         ? {
             display: `data:image/png;base64,${img.display_png_base64}`,

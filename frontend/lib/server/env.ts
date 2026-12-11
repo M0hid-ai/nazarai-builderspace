@@ -32,6 +32,10 @@ export const env = {
     Boolean(process.env.VERTEX_API_KEY?.trim() && process.env.VERTEX_PROJECT?.trim() && process.env.GEMINI_MODEL?.trim()),
   /** MedSigLIP second reader on the ML service (runs after the response; can only escalate). */
   secondReaderEnabled: () => process.env.SECOND_READER_ENABLED?.trim() === "true",
+  /** A screening this recent, graded and not yet read, still has a second read on the way. */
+  secondReadPending: (s: { quality_ok: boolean; second_read_at: string | null; created_at: string }) =>
+    process.env.SECOND_READER_ENABLED?.trim() === "true" &&
+    s.quality_ok && !s.second_read_at && Date.now() - new Date(s.created_at).getTime() < 120_000,
   /** Voice counsellor: the Cloud Run relay to Gemini Live, and the secret both sides use to sign tickets. */
   liveRelayUrl: () => (process.env.LIVE_RELAY_URL?.trim() ?? "").replace(/\/+$/, ""),
   liveTicketSecret: () => process.env.LIVE_TICKET_SECRET?.trim() ?? "",

@@ -105,6 +105,8 @@ export interface ScreeningRecord {
   second_read_escalated: boolean;
   second_read_model: string | null;
   second_read_at: string | null;
+  /** Set by the API, not stored: true while a second read is expected for this screening. */
+  second_read_pending?: boolean;
   /** Present on routes that select SCREENING_WITH_PATIENT; null if the patient is not visible. */
   patient?: PatientSummary | null;
 }

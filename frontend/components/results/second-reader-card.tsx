@@ -8,7 +8,7 @@ import type { ScreeningRecord } from "@/lib/types";
 
 import { useScreening } from "./screening-context";
 
-/** How long after a screening the page waits for the second reader before quietly giving up. */
+/** How long the page waits for the second reader before quietly giving up. */
 const WAIT_MS = 120_000;
 
 /**
@@ -22,7 +22,8 @@ export function SecondReaderCard() {
   useEffect(() => {
     updateRef.current = update;
   });
-  const [fresh] = useState(() => Date.now() - new Date(s.created_at).getTime() < WAIT_MS);
+  // The API says whether a second read is on its way (feature on, graded, recent, not read yet).
+  const [fresh] = useState(() => Boolean(s.second_read_pending));
   const [gaveUp, setGaveUp] = useState(false);
   const read = s.second_read_at != null;
 
@@ -47,6 +48,7 @@ export function SecondReaderCard() {
             second_read_escalated: n.second_read_escalated,
             second_read_model: n.second_read_model,
             second_read_at: n.second_read_at,
+            second_read_pending: false,
             referable: n.referable,
             urgency: n.urgency,
             referral_status: n.referral_status,

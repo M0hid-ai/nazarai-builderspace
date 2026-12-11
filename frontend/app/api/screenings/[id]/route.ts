@@ -1,4 +1,6 @@
+import type { ScreeningRecord } from "@/lib/types";
 import { requireApiViewer } from "@/lib/server/auth";
+import { env } from "@/lib/server/env";
 import { assertUuid, handleRouteError, HttpError } from "@/lib/server/http";
 import { SCREENING_WITH_PATIENT } from "@/lib/server/supabase";
 
@@ -10,7 +12,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/screenings/[id]
     const { data, error } = await db.from("screenings").select(SCREENING_WITH_PATIENT).eq("id", id).maybeSingle();
     if (error) throw new HttpError(502, "Database error.", "db_error");
     if (!data) throw new HttpError(404, "Screening not found.", "not_found");
-    return Response.json({ screening: data }, { headers: { "Cache-Control": "private, no-store" } });
+    const s = data as unknown as ScreeningRecord;
+    return Response.json({ screening: { ...s, second_read_pending: env.secondReadPending(s) } }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     return handleRouteError(err, "screenings/[id]");
   }
