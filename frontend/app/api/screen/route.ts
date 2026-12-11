@@ -9,7 +9,7 @@ import { CLINICAL_ROLES } from "@/lib/roles";
 import { requireApiViewer } from "@/lib/server/auth";
 import { env } from "@/lib/server/env";
 import { handleRouteError, HttpError } from "@/lib/server/http";
-import { mlPredict } from "@/lib/server/ml-client";
+import { mlPredict, mlSecondRead } from "@/lib/server/ml-client";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { SCREENING_WITH_PATIENT, supabaseAdmin } from "@/lib/server/supabase";
 
@@ -19,6 +19,7 @@ import { SCREENING_WITH_PATIENT, supabaseAdmin } from "@/lib/server/supabase";
  * 1. validates the temporary storage path   2. downloads the image server-side
  * 3. calls the FastAPI ML service           4. deletes the temporary upload (always, after the response)
  * 5. stores the screening metadata          6. returns result + images (images are NOT stored)
+ * 7. after responding: MedSigLIP second reader (can only escalate; applied by public.apply_second_read)
  *
  * Sample photos from the public dataset skip steps 1, 2 and 4: the server reads its own copy (public/demo),
  * so the browser does not upload what the server already has. That is the path every judge takes.
@@ -117,6 +118,23 @@ export async function POST(req: Request) {
     if (insErr || !saved) {
       console.error("[screen] insert failed:", insErr?.message);
       throw new HttpError(502, "The result could not be saved to the database. Please retry.", "db_error");
+    }
+
+    // The second reader takes several seconds on CPU, so it runs after the response: the health worker sees
+    // the main result at once, and the result page picks up an escalation when it lands.
+    if (q.ok && env.secondReaderEnabled()) {
+      const sid = (saved as { id: string }).id;
+      after(async () => {
+        try {
+          const r = await mlSecondRead(image.blob, image.filename);
+          const { error } = await supabaseAdmin().rpc("apply_second_read", {
+            p_id: sid, p_score: r.score, p_threshold: r.threshold, p_model: r.model_id,
+          });
+          if (error) console.error("[screen] second read not saved:", error.message);
+        } catch (e) {
+          console.error("[screen] second read failed:", e instanceof Error ? e.message : e);
+        }
+      });
     }
 
     const img = result.images;

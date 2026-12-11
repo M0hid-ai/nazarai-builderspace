@@ -98,6 +98,13 @@ export interface ScreeningRecord {
   appointment_at: string | null;
   specialist_note: string | null;
   reviewed_at: string | null;
+  /** MedSigLIP second reader. Null score = not read (yet). It can only escalate, never lower, the decision. */
+  second_read_score: number | null;
+  second_read_threshold: number | null;
+  second_read_flag: boolean | null;
+  second_read_escalated: boolean;
+  second_read_model: string | null;
+  second_read_at: string | null;
   /** Present on routes that select SCREENING_WITH_PATIENT; null if the patient is not visible. */
   patient?: PatientSummary | null;
 }

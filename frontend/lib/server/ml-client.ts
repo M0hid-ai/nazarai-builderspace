@@ -47,6 +47,23 @@ export async function mlPredict(image: Blob, filename: string): Promise<MlPredic
   return (await res.json()) as MlPredictResponse;
 }
 
+export interface MlSecondRead {
+  model_id: string;
+  score: number;
+  threshold: number;
+  flag: boolean;
+  timings_ms: Record<string, number>;
+}
+
+/** MedSigLIP second reader. Slow on CPU (several seconds), so callers run it after responding. */
+export async function mlSecondRead(image: Blob, filename: string): Promise<MlSecondRead> {
+  const form = new FormData();
+  form.append("image", image, filename);
+  const res = await call("/second-read", { method: "POST", body: form, headers: headers() }, 90_000);
+  if (!res.ok) throw new HttpError(502, `Second reader error (${res.status}): ${await detail(res)}`, "ml_error");
+  return (await res.json()) as MlSecondRead;
+}
+
 export async function mlGeneratePdf(payload: Record<string, unknown>): Promise<ArrayBuffer> {
   const res = await call(
     "/generate-pdf",
