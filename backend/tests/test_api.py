@@ -63,3 +63,11 @@ def test_pdf_en_and_ur(client):
         r = client.post("/generate-pdf", json={**req, "language": lang, "report_text": text}, headers=H)
         assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
         assert r.content[:5] == b"%PDF-"
+
+
+def test_second_read_needs_key_and_reports_unavailable(client, demo_bytes):
+    """Without MedSigLIP weights the second reader is off: health says so and /second-read is 503, never a guess."""
+    assert client.get("/health").json()["second_reader_available"] is False
+    img = demo_bytes("grade0-no-dr.jpg")
+    assert _post(client, img, headers={}, path="/second-read").status_code == 401
+    assert _post(client, img, path="/second-read").status_code == 503

@@ -4,6 +4,7 @@ Endpoints
     GET  /health         public; model/Grad-CAM/metrics availability
     POST /predict        multipart "image": quality gate -> grade -> referral -> Grad-CAM
     POST /gradcam        multipart "image": same pipeline, always with Grad-CAM
+    POST /second-read    multipart "image": MedSigLIP second-reader score (quality-passed photos only)
     POST /generate-pdf   JSON PdfRequest -> application/pdf referral slip
     GET  /metrics        contents of ml/reports/metrics.json, or {"status": "pending"}
 All endpoints except /health require the X-API-Key header.
@@ -13,6 +14,8 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import threading
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -21,10 +24,12 @@ from fastapi.responses import JSONResponse, Response
 from .config import Settings, get_settings
 from .inference import model_info, run_screening
 from .model_store import ModelStore
+from .second_reader import SecondReader
 from .pdf import build_referral_pdf
-from .schemas import HealthResponse, PdfRequest, PredictResponse
+from .schemas import HealthResponse, PdfRequest, PredictResponse, SecondReadResponse
 
-from nazarai_ml.preprocess import ImageDecodeError
+from nazarai_ml.preprocess import ImageDecodeError, decode_image
+from nazarai_ml.quality import assess_quality
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("nazarai.api")
@@ -40,6 +45,10 @@ async def lifespan(app: FastAPI):
     store = ModelStore(settings)
     store.load()
     app.state.store = store
+    # The second reader loads in the background: grading is available as soon as the main model is.
+    reader = SecondReader(settings.second_reader_dir, settings.second_reader_probe, settings.second_reader_threads)
+    app.state.second_reader = reader
+    threading.Thread(target=reader.load, name="second-reader-load", daemon=True).start()
     yield
 
 
@@ -83,6 +92,7 @@ def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         model=model_info(m) if m else None,
         gradcam_available=bool(m and m.torch_model is not None),
         metrics_available=settings.metrics_path.exists(),
+        second_reader_available=getattr(app.state, "second_reader", None) is not None and app.state.second_reader.ready,
         app_env=settings.app_env,
         detail=store.error,
     )
@@ -115,6 +125,31 @@ async def gradcam(image: UploadFile = File(...), settings: Settings = Depends(ge
     from starlette.concurrency import run_in_threadpool
 
     return await run_in_threadpool(_screen, data, True)
+
+
+def _second_read(data: bytes) -> SecondReadResponse:
+    reader: SecondReader = app.state.second_reader
+    if not reader.ready:
+        raise HTTPException(503, f"second reader unavailable: {reader.error or 'loading'}")
+    t0 = time.perf_counter()
+    try:
+        img = decode_image(data)
+    except ImageDecodeError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if not assess_quality(img).ok:  # rejected images are never read, by either model
+        raise HTTPException(422, "image failed the quality gate")
+    score = reader.read(img)
+    return SecondReadResponse(model_id=reader.model_id, score=round(score, 5), threshold=reader.threshold,
+                              flag=score >= reader.threshold,
+                              timings_ms={"total": round((time.perf_counter() - t0) * 1000, 1)})
+
+
+@app.post("/second-read", response_model=SecondReadResponse, dependencies=[Depends(require_api_key)])
+async def second_read(image: UploadFile = File(...), settings: Settings = Depends(get_settings)):
+    data = await read_upload(image, settings)
+    from starlette.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(_second_read, data)
 
 
 @app.post("/generate-pdf", dependencies=[Depends(require_api_key)])

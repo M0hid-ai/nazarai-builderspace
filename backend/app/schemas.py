@@ -64,8 +64,17 @@ class HealthResponse(BaseModel):
     model: ModelInfo | None = None
     gradcam_available: bool
     metrics_available: bool
+    second_reader_available: bool = False
     app_env: str
     detail: str | None = None
+
+
+class SecondReadResponse(BaseModel):
+    model_id: str
+    score: float = Field(ge=0, le=1)
+    threshold: float
+    flag: bool
+    timings_ms: dict[str, float]
 
 
 class PdfRequest(BaseModel):

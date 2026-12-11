@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     onnx_threads: int = 0
     enable_gradcam: bool = True
 
+    # MedSigLIP second reader (optional): vision-tower weights + the validated probe. Off if either is missing.
+    second_reader_dir: Path = REPO_ROOT / "ml" / "medsiglip"
+    second_reader_probe: Path = REPO_ROOT / "ml" / "second_reader" / "probe.json"
+    second_reader_threads: int = 4
+
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
