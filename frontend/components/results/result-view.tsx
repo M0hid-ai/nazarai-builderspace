@@ -17,6 +17,7 @@ import type { ScreeningRecord, Urgency } from "@/lib/types";
 import { CarePlan } from "./care-plan";
 import { DatasetCheck } from "./dataset-check";
 import { GradeCard, GradeDetails } from "./grade-card";
+import { NearestEyeCare } from "./nearest-eye-care";
 import { ReferralPanel } from "./referral-panel";
 import { useScreening } from "./screening-context";
 
@@ -47,6 +48,7 @@ export function ResultView() {
         <DatasetCheck s={graded} />
         {role === "operator" && <CarePlan screening={s} urgency={graded.urgency} onChange={update} />}
         {specialist && s.referral_status !== "not_required" && <ReferralPanel screening={s} onChange={update} />}
+        {s.referable && <NearestEyeCare screeningId={s.id} urgency={graded.urgency} />}
         {role !== "operator" && (
           <Card>
             <CardHeader>
