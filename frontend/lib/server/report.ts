@@ -1,7 +1,5 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
-
 import { BORDERLINE_NOTE, GRADES, URGENCY_INFO } from "@/lib/clinical";
 import type { Language, ScreeningRecord } from "@/lib/types";
 
@@ -9,6 +7,8 @@ import { env } from "./env";
 
 /**
  * Patient-friendly explanation of an EXISTING model result.
+ *
+ * Writer: Gemini on Vertex AI with structured output (a JSON list of paragraphs).
  *
  * Safety design: the LLM writes only the explanatory paragraph. The grade, referral action
  * and disclaimer shown to the patient are always rendered from the stored ML result and fixed
@@ -18,7 +18,7 @@ import { env } from "./env";
 
 export interface GeneratedReport {
   body: string;
-  generator: "claude" | "template";
+  generator: "gemini" | "claude" | "template";  // "claude" only on rows written before BuilderSpace
   llm_model: string | null;
 }
 
@@ -100,46 +100,84 @@ export function validateExplanation(text: string, s: ScreeningRecord, lang: Lang
   return t;
 }
 
-export async function generateExplanation(s: ScreeningRecord, lang: Language): Promise<GeneratedReport> {
-  const apiKey = env.anthropicApiKey();
-  if (!apiKey) return { body: templateReport(s, lang), generator: "template", llm_model: null };
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    paragraphs: { type: "ARRAY", items: { type: "STRING" }, minItems: 1, maxItems: 3 },
+  },
+  required: ["paragraphs"],
+};
 
-  const model = env.anthropicModel();
-  try {
-    const client = new Anthropic({ apiKey, timeout: 30_000, maxRetries: 1 });
-    const response = await client.beta.messages.create({
-      model,
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low" },
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: `Explain this existing screening result to the patient.\n\n${JSON.stringify(factsFor(s, lang), null, 2)}`,
-        },
-      ],
-    });
-    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
-      console.warn(`[report] Claude stop_reason=${response.stop_reason}; using template`);
-      return { body: templateReport(s, lang), generator: "template", llm_model: null };
-    }
-    const text = response.content
-      .flatMap((b) => (b.type === "text" ? [b.text] : []))
-      .join("\n")
-      .trim();
-    const valid = validateExplanation(text, s, lang);
-    if (!valid) {
-      console.warn("[report] Claude output failed validation; using template");
-      return { body: templateReport(s, lang), generator: "template", llm_model: null };
-    }
-    return { body: valid, generator: "claude", llm_model: response.model ?? model };
-  } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) console.warn("[report] Claude rate limited; using template");
-    else if (err instanceof Anthropic.AuthenticationError) console.error("[report] Claude authentication failed; check ANTHROPIC_API_KEY");
-    else if (err instanceof Anthropic.APIError) console.warn(`[report] Claude API error ${err.status}; using template`);
-    else console.warn("[report] Claude request failed; using template", err instanceof Error ? err.message : err);
-    return { body: templateReport(s, lang), generator: "template", llm_model: null };
+class GeminiError extends Error {
+  constructor(message: string, public retryable: boolean) {
+    super(message);
   }
+}
+
+/** One structured generateContent call on Vertex AI. Throws GeminiError; never hangs past the timeout. */
+async function callGemini(model: string, facts: object): Promise<string> {
+  const url =
+    `https://aiplatform.googleapis.com/v1/projects/${env.vertexProject()}/locations/${env.vertexLocation()}` +
+    `/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.vertexApiKey() },
+      signal: AbortSignal.timeout(env.geminiTimeoutMs()),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `Explain this existing screening result to the patient.\n\n${JSON.stringify(facts, null, 2)}` }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 2048,
+          responseMimeType: "application/json",
+          responseSchema: RESPONSE_SCHEMA,
+        },
+      }),
+    });
+  } catch (err) {
+    throw new GeminiError(err instanceof Error ? err.message : String(err), true);
+  }
+  if (!res.ok) {
+    throw new GeminiError(`HTTP ${res.status}`, res.status === 429 || res.status >= 500);
+  }
+  const data = (await res.json()) as {
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+  };
+  const cand = data.candidates?.[0];
+  if (!cand || cand.finishReason !== "STOP") throw new GeminiError(`finishReason=${cand?.finishReason ?? "none"}`, false);
+  const raw = (cand.content?.parts ?? []).map((p) => p.text ?? "").join("");
+  const parsed = JSON.parse(raw) as { paragraphs?: unknown };
+  if (!Array.isArray(parsed.paragraphs)) throw new GeminiError("no paragraphs in structured output", false);
+  return parsed.paragraphs.filter((p): p is string => typeof p === "string").join("\n\n");
+}
+
+export async function generateExplanation(s: ScreeningRecord, lang: Language): Promise<GeneratedReport> {
+  const template = (): GeneratedReport => ({ body: templateReport(s, lang), generator: "template", llm_model: null });
+  if (!env.geminiConfigured()) return template();
+
+  const facts = factsFor(s, lang);
+  // Primary model, then the fallback model only for overload / rate limit / timeout.
+  const models = [env.geminiModel(), env.geminiFallbackModel()].filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
+  for (const model of models) {
+    try {
+      const valid = validateExplanation(await callGemini(model, facts), s, lang);
+      if (!valid) {
+        console.warn(`[report] Gemini (${model}) output failed validation; using template`);
+        return template();
+      }
+      return { body: valid, generator: "gemini", llm_model: model };
+    } catch (err) {
+      const e = err instanceof GeminiError ? err : new GeminiError(err instanceof Error ? err.message : String(err), false);
+      console.warn(`[report] Gemini (${model}) failed: ${e.message}`);
+      if (!e.retryable) break;
+    }
+  }
+  return template();
 }

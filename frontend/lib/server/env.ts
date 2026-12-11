@@ -21,8 +21,15 @@ export const env = {
   supabaseServiceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY"),
   mlServiceUrl: () => required("ML_SERVICE_URL").replace(/\/+$/, ""),
   mlServiceApiKey: () => process.env.ML_SERVICE_API_KEY?.trim() ?? "",
-  anthropicApiKey: () => process.env.ANTHROPIC_API_KEY?.trim() ?? "",
-  anthropicModel: () => process.env.ANTHROPIC_MODEL?.trim() || "claude-opus-5-5",
+  /** Gemini on Vertex AI (patient report wording). Model IDs come only from the environment. */
+  vertexApiKey: () => process.env.VERTEX_API_KEY?.trim() ?? "",
+  vertexProject: () => process.env.VERTEX_PROJECT?.trim() ?? "",
+  vertexLocation: () => process.env.VERTEX_LOCATION?.trim() || "global",
+  geminiModel: () => process.env.GEMINI_MODEL?.trim() ?? "",
+  geminiFallbackModel: () => process.env.GEMINI_FALLBACK_MODEL?.trim() ?? "",
+  geminiTimeoutMs: () => Math.max(10_000, Number(process.env.GEMINI_TIMEOUT_MS) || 15_000),
+  geminiConfigured: () =>
+    Boolean(process.env.VERTEX_API_KEY?.trim() && process.env.VERTEX_PROJECT?.trim() && process.env.GEMINI_MODEL?.trim()),
   /** Development-only escape hatch to display results from the UNTRAINED pipeline-test model. */
   allowUntrainedModel: () => process.env.NODE_ENV !== "production" && process.env.ALLOW_UNTRAINED_MODEL === "true",
   storageBucket: () => process.env.SUPABASE_STORAGE_BUCKET?.trim() || "retina-uploads",
