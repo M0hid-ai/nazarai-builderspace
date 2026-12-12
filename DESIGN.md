@@ -73,3 +73,55 @@ scan line sweeps the retina photo while a screening runs.
 Emoji, gradients, glows, gradient text, neon, glassmorphism on content cards, purple or blue brand accents, serif
 headlines, uppercase tracked labels, three equal-width columns of cards, stock illustrations, the fonts Inter,
 Space Grotesk or Bricolage.
+
+## Patient results screen (from Stitch)
+
+Fetched from the Stitch project **NazarAI Patient** (`projects/7352272146037605149`), screen **My Results — NazarAI** (`projects/7352272146037605149/screens/node_9602864701459138046`, 390 px mobile layout) and its **Aperture — NazarAI Design System** theme (`assets/canvas_node_node_12355415361588804047`).
+
+### Screen layout top to bottom
+
+1. **Header:** page title "My results" and clinic name on the left, segmented "English | اردو" language toggle pill on the right.
+2. **Decision card:** full-colour flood card with the English decision headline, the Urdu line right-aligned underneath in Nastaliq, and a hairline-separated footer showing the screening date and photo quality check.
+3. **Second-reader note card:** quiet `#121418` outlined card with an amber eye icon and muted explanation when a second AI reader flagged the photo.
+4. **Your appointment:** section heading over a single surface card with a calendar icon, date and time, and a secondary "Add to calendar" pill.
+5. **Nearest eye care:** section heading over a vertical list of hospital cards, each with a location pin, facility name, short area address, drive time and distance, and a trailing "Directions" pill.
+6. **Listen to this report:** surface card with a speaker icon, English title and Urdu title ("یہ رپورٹ سنیں") on the top row, short explanation, and a primary "Start listening" pill with a round arrow chip.
+7. **Referral slip action:** full-width secondary pill button to download the referral slip PDF.
+8. **Footer disclaimer:** muted screening disclaimer at the bottom of the screen.
+
+### Colour mapping
+
+Every colour used on the Stitch screen and its Aperture theme maps to our existing tokens in `frontend/app/globals.css`, without adding new colours:
+
+| Stitch token / class | Stitch hex | Existing CSS token | Existing value | Use on screen |
+|---|---|---|---|---|
+| `background`, `on-primary` | `#060708` | `--background`, `--primary-foreground` | `#060708` | Page background, primary pill text and arrow chip fill |
+| `surface` | `#0c0e11` | `--card`, `--surface` | `#0c0e11` | Appointment, hospital, voice counsellor and language toggle surfaces |
+| `popover` | `#121418` | `--popover` | `#121418` | Second-reader note card and secondary hover state |
+| `secondary`, `muted` | `#16191e` | `--secondary`, `--muted` | `#16191e` | Active language pill, "Add to calendar", "Directions" and PDF pills |
+| `foreground`, `on-background`, `on-surface`, `on-secondary`, `primary` | `#f4f3ef` | `--foreground`, `--card-foreground`, `--secondary-foreground`, `--primary` | `#f4f3ef` | Primary text, headings, primary "Start listening" pill fill |
+| `muted-foreground` | `#9ba1a9` | `--muted-foreground` | `#9ba1a9` | Clinic subtitle, note copy, hospital addresses, inactive Urdu tab, disclaimer |
+| `border`, `border-strong` | `#1c1e22`, `#2a2d33` | `--border`, `--input` | `rgb(255 255 255 / 0.09)`, `rgb(255 255 255 / 0.16)` | Card and pill hairline borders |
+| `refer`, `refer-flood` | `#ffb547` | `--refer` | `#ffb547` | Refer decision card flood fill, second-reader icon |
+| `on-refer-flood` | `#1f1300` | `--refer-ink` | `#1f1300` | Text and divider on the refer flood card |
+| `routine`, `routine-flood`, `routine-soft`, `on-routine-flood` | `#3ddc97`, `#0e2219`, `#04140d` | `--routine`, `--routine-soft`, `--routine-ink` | `#3ddc97`, `#0e2219`, `#04140d` | Routine decision flood card, linked-record alert and routine badge |
+| `refer-soft` | `#2a1e0c` | `--refer-soft` | `#2a1e0c` | Refer status chip |
+| `urgent`, `urgent-soft`, `urgent-flood` | `#ff6b5e`, `#2e1110`, `#e5484d` | `--urgent`, `--urgent-soft`, `--urgent-flood` | `#ff6b5e`, `#2e1110`, `#e5484d` | Urgent badge and urgent decision flood card |
+| `on-urgent-flood` | `#181818` | `--urgent-ink` | `#ffffff` | Text on the urgent flood card (see deliberate differences) |
+
+### Implementation
+
+- **Page shell, data loading and empty states:** `MyPage` and `MyResults` in `frontend/app/my/page.tsx` load the patient's screenings, show the linked-record confirmation banner (`?linked=`), handle unlinked or empty states, and wrap the page in `PageContainer`.
+- **Header, language toggle, decision flood card, notes, appointment and slip card:** `PatientResults` in `frontend/app/my/patient-results.tsx` renders the header, `"English | اردو"` toggle, `URGENCY_STYLE` flood card (from `frontend/components/clinical/referral-badge.tsx`), second-reader `bg-popover` note, optional specialist note, scheduled appointment card with `.ics` export, and slip card with primary-language PDF, alternate-language PDF and `"Read full report"` links.
+- **Nearest eye care:** `NearestEyeCare` in `frontend/components/results/nearest-eye-care.tsx` fetches real nearby eye-care hospitals and drive times from Google Places and Routes (only when `latest.referable` is true) and links each row to Google Maps directions.
+- **Listen to this report:** `VoiceCounsellor` in `frontend/components/results/voice-counsellor.tsx` runs the Gemini Live voice and text counselling session in English or Urdu.
+- **Earlier results:** `PatientResults` in `frontend/app/my/patient-results.tsx` renders past screenings with `ReferralBadge` from `frontend/components/clinical/referral-badge.tsx`, followed by a link to add another clinic access code.
+- **Disclaimer:** `SafetyDisclaimer` in `frontend/components/clinical/notices.tsx` renders the bilingual screening disclaimer at the bottom of `frontend/app/my/page.tsx`.
+
+### Deliberate differences
+
+- **Live Google Maps hospitals instead of placeholders:** `NearestEyeCare` uses real facilities, drive times, distances and directions links from Google Maps (with optional clinic-location refinement) rather than Stitch's three static Islamabad placeholder rows, and hides the section for routine results.
+- **Conditional appointment card:** `PatientResults` renders "Your appointment" only when a screening has `referral_status === "scheduled"` and an `appointment_at` timestamp, and generates a downloadable `.ics` calendar file.
+- **Urgent card text contrast:** Stitch's Aperture theme suggests near-black text (`#181818`) on `#e5484d` for the urgent flood card; our implementation keeps `--urgent-ink: #ffffff` in `frontend/app/globals.css`.
+- **Full bilingual toggle, history and specialist note:** Our screen switches all copy and layout direction (LTR / RTL) when toggling Urdu, renders `SafetyDisclaimer` in both languages, shows a `specialist_note` card when present, expands the single PDF button into a slip card with alternate-language PDF and full report links, and includes "Earlier results" plus "Link another record".
+- **Translucent hairline borders:** Stitch expresses `--border` (`#1c1e22`) and `--border-strong` (`#2a2d33`) as solid hex values, while `frontend/app/globals.css` keeps translucent white hairlines (`rgb(255 255 255 / 0.09)` and `rgb(255 255 255 / 0.16)`).
