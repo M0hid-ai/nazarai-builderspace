@@ -6,6 +6,7 @@ Evidence from the BuilderSpace sprint (12 Dec 2026). See `../README.md` for the 
 
 The design system was seeded from `DESIGN.md` (repo root) and screenshots of the live app, then Stitch generated the
 patient's mobile "My results" screen. Project: **NazarAI Patient**.
+Link: https://stitch.google.com/projects/7352272146037605149
 
 | File | Shows |
 |---|---|

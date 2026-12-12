@@ -14,6 +14,7 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 | Video walkthrough (1:52) | https://www.youtube.com/watch?v=dTGZ_rhY4T0 |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
 | Code | https://github.com/M0hid-ai/nazarai-builderspace |
+| Google Stitch design | https://stitch.google.com/projects/7352272146037605149 (patient screen; built with Antigravity, evidence in [docs/builderspace/evidence](docs/builderspace/evidence)) |
 
 Screening / triage support only. **Not a medical diagnosis.**
 
