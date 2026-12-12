@@ -1,0 +1,18 @@
+Explain this existing screening result to the patient.
+
+{
+  "language": "Urdu",
+  "screening_result": {
+    "stage": "ذیابیطس ریٹینوپیتھی نہیں",
+    "referable_diabetic_retinopathy": true,
+    "referral_decision": "آنکھوں کے ماہر کے پاس بھیجیں",
+    "referred_as_safety_precaution_because_borderline": false,
+    "referred_because_a_second_ai_reader_flagged_it": true
+  },
+  "approved_stage_explanation": "دوسرے اے آئی معائنے میں آنکھ پر شوگر کے اثر کی ممکنہ علامات نظر آئیں جو پہلے معائنے میں نہیں دکھیں، اس لیے احتیاطاً آپ کو آنکھوں کے ماہر کے پاس بھیجا جا رہا ہے۔",
+  "approved_next_step": "معائنے کے لیے آنکھوں کے ماہر ڈاکٹر (آپتھلمالوجسٹ) کے پاس جائیں۔",
+  "patient_context": {
+    "age": 60,
+    "years_with_diabetes": 17
+  }
+}

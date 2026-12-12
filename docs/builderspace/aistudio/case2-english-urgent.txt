@@ -1,0 +1,18 @@
+Explain this existing screening result to the patient.
+
+{
+  "language": "English",
+  "screening_result": {
+    "stage": "Severe non-proliferative DR",
+    "referable_diabetic_retinopathy": true,
+    "referral_decision": "Refer urgently",
+    "referred_as_safety_precaution_because_borderline": false,
+    "referred_because_a_second_ai_reader_flagged_it": false
+  },
+  "approved_stage_explanation": "Many areas of the retina may be affected by bleeding and poor blood supply. There is a high risk of the disease progressing and threatening sight. Prompt specialist care is needed.",
+  "approved_next_step": "Refer urgently to an eye specialist. There may be a risk to sight.",
+  "patient_context": {
+    "age": 68,
+    "years_with_diabetes": 25
+  }
+}
