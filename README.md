@@ -11,7 +11,6 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 | | |
 |---|---|
 | Live app | https://nazarai-builderspace.vercel.app |
-| Video walkthrough (1:52) | https://www.youtube.com/watch?v=dTGZ_rhY4T0 |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
 | Code | https://github.com/M0hid-ai/nazarai-builderspace |
 | Google Stitch design | https://stitch.google.com/projects/7352272146037605149 (patient screen; built with Antigravity, evidence in [docs/builderspace/evidence](docs/builderspace/evidence)) |
@@ -196,4 +195,4 @@ Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Gemini Li
 > یہ اے آئی اسکریننگ کا نتیجہ ہے، طبی تشخیص نہیں۔ تصدیق اور علاج کے لیے آنکھوں کے ماہر ڈاکٹر سے رجوع کریں۔
 
 ## Team
-Team Initial Commit: Mohid Fida (hosting, frontend, README) · Hassan (ML lead, training) · Muhammad Huzaifa (data & evaluation) · Maavia Khalid (backend) 
+Team Initial Commit: Mohid Fida (hosting, frontend, README) · Hassan (ML lead, training) · Maavia Khalid (backend) 
