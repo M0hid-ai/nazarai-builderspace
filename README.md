@@ -195,4 +195,4 @@ Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Gemini Li
 > یہ اے آئی اسکریننگ کا نتیجہ ہے، طبی تشخیص نہیں۔ تصدیق اور علاج کے لیے آنکھوں کے ماہر ڈاکٹر سے رجوع کریں۔
 
 ## Team
-Team Initial Commit: Mohid Fida (hosting, frontend, README) · Hassan (ML lead, training) · Maavia Khalid (backend) 
+Team Initial Commit: Mohid Fida · Hassan · Maavia Khalid · Qurat Ul Ain
