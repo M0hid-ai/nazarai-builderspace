@@ -23,3 +23,4 @@ built and deployed.
 |---|---|
 | `antigravity-walkthrough.md` | The Antigravity agent's own walkthrough of the change |
 | `frontend/app/my/page.tsx`, `frontend/app/my/patient-results.tsx` | The code it wrote (see the commit "Patient results page from the Stitch design, built with Antigravity") |
+| `my-en.png`, `my-ur.png` | The live page at https://nazarai-builderspace.vercel.app/my (390 px, demo patient), English and Urdu, after deploy |
