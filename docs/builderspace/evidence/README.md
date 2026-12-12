@@ -1,3 +1,25 @@
 # Evidence
 
-Screenshots and links from the BuilderSpace sprint go here (see ../README.md for the list).
+Evidence from the BuilderSpace sprint (12 Dec 2026). See `../README.md` for the prompts used.
+
+## Google Stitch
+
+The design system was seeded from `DESIGN.md` (repo root) and screenshots of the live app, then Stitch generated the
+patient's mobile "My results" screen. Project: **NazarAI Patient**.
+
+| File | Shows |
+|---|---|
+| `stitch-workspace-prompt.jpeg` | Our prompt in the Stitch chat, Stitch's reply, and the generated screen |
+| `stitch-workspace-overview.jpeg` | The project "NazarAI Patient": the reference screenshots and the generated "My Results" screen |
+| `stitch-screen-detail.jpeg` | The generated screen: appointment, nearest eye care, "Listen to this report" |
+| `stitch-screen-menu.jpeg` | The generated decision card (amber refer flood with Urdu) |
+
+## Google Antigravity
+
+The Stitch design was implemented in `frontend/app/my/page.tsx` with the Antigravity CLI (`agy`), then reviewed,
+built and deployed.
+
+| File | Shows |
+|---|---|
+| `antigravity-walkthrough.md` | The Antigravity agent's own walkthrough of the change |
+| `frontend/app/my/page.tsx`, `frontend/app/my/patient-results.tsx` | The code it wrote (see the commit "Patient results page from the Stitch design, built with Antigravity") |
