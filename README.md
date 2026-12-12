@@ -18,7 +18,7 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 Screening / triage support only. **Not a medical diagnosis.**
 
 ## Google technology in NazarAI
-Each Google tool does one job in the screening path, from the photo to the specialist visit.
+Google technology runs the whole path, from the photo to the specialist visit. Each tool does one job.
 
 | Google technology | What it does in NazarAI | Where |
 |---|---|---|
@@ -28,6 +28,17 @@ Each Google tool does one job in the screening path, from the photo to the speci
 | **Gemini Live on Vertex AI** (+ a Cloud Run relay) | "Listen to this report": a voice counsellor explains the result out loud in Urdu or English and answers spoken or typed questions, for patients who cannot read. Grounded in the stored result through a signed, single-use ticket; it cannot change the result | `live/relay.py`, `frontend/lib/server/counsellor.ts`, `components/results/voice-counsellor.tsx` |
 | **Google Maps Platform**: Places API (New), Routes API | Shows every referred patient the 3 nearest eye hospitals by drive time, with directions, so a referral turns into a visit | `frontend/lib/server/maps.ts`, `components/results/nearest-eye-care.tsx` |
 | **Kaggle** | GPUs for training the grading model | `ml/notebooks/` |
+| **Cloud Build**, **Cloud Scheduler** | Build the Cloud Run images from source; keep the ML service warm so the first screening is fast | `scripts/deploy_cloud_run.sh`, `scripts/deploy_live_relay.sh`; Scheduler job `nazarai-ml-keep-warm` |
+| **Google Fonts** | Archivo, IBM Plex Mono and Noto Nastaliq Urdu, the type behind the bilingual interface | `frontend/app/layout.tsx` |
+
+### Built with Google developer tools (event day, 12 Dec 2026)
+
+| Tool | What we did with it | Evidence |
+|---|---|---|
+| **Google Stitch** | Seeded with our design system (`DESIGN.md`) and app screenshots, it designed the patient's mobile "My results" screen | [Stitch project](https://stitch.google.com/projects/7352272146037605149), [screenshots](docs/builderspace/evidence) |
+| **Google Antigravity** + the **Stitch MCP** server | Listed our Stitch projects, fetched the design over MCP, mapped every colour to our tokens in `DESIGN.md`, and implemented it as the live patient page `/my` (reviewed, built and deployed) | [prompt log with every tool call](docs/builderspace/evidence/antigravity-prompt-log.md), [walkthrough](docs/builderspace/evidence/antigravity-walkthrough.md), [live page screenshots](docs/builderspace/evidence/my-en.png) |
+| **Gemini on Vertex AI**, **Cloud Speech-to-Text** | Transcribed and timed the subtitles of our pitch video | |
+
 
 **MedSigLIP** (Google Health AI Developer Foundations) as a second reader that can only escalate a case to "refer", never clear one, **passed** the go/no-go criteria fixed in advance. On Messidor-2 (1,744 images neither model had seen), its probe reached AUC 0.945, and adding it raised referable sensitivity from 93.9% to 96.3% (11 of the 28 missed cases caught) for a 3.4-point specificity cost ([report](ml/reports/medsiglip_spike.json), [DECISIONS.md](DECISIONS.md)). It runs on every graded photo on Cloud Run, right after the main result is shown; if it flags a case the main model did not refer, the decision becomes Refer and the clinic's specialist is notified. The database enforces that it can only escalate.
 
