@@ -26,3 +26,5 @@ built and deployed.
 | `frontend/app/my/page.tsx`, `frontend/app/my/patient-results.tsx` | The code it wrote (see the commit "Patient results page from the Stitch design, built with Antigravity") |
 | `my-en.png`, `my-ur.png` | The live page at https://nazarai-builderspace.vercel.app/my (390 px, demo patient), English and Urdu, after deploy |
 | `antigravity-stitch-mcp.md` | Antigravity connected to the Stitch MCP: listing our projects, fetching "NazarAI Patient", and the resulting section in `DESIGN.md` |
+| `antigravity-prompt-log.md` | The prompts we gave Antigravity and every tool call it made, exported from its own conversation store: reading our code, the Stitch MCP calls (`list_projects`, `get_project`, `get_screen`, `download_file`) and the files it wrote |
+| `agy-task-build.md`, `agy-task-stitch.md` | The full task texts the two longer prompts pointed to |
