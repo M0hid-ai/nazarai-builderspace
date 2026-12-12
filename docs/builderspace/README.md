@@ -17,7 +17,7 @@ row-level-security client, and a patient can read their own screenings.
 
 ## 1 · Stitch prompt
 
-At https://stitch.withgoogle.com, start a new **Mobile** design (choose the Gemini Pro / "Gemini 3" model if offered),
+At https://stitch.withgoogle.com, first seed the design system (paste `DESIGN.md` from the repo root into "Start with your design" and upload the images in `stitch-upload/`), then start a new **Mobile** design (choose the Gemini Pro / "Gemini 3" model if offered),
 paste this, then name the project **NazarAI Patient**.
 
 ```
@@ -69,10 +69,11 @@ List my Stitch projects.
 
 **3b. Design context**
 ```
-Use the Stitch MCP to fetch the "NazarAI Patient" project. Extract its colours, typography, spacing and
-component layout, and write them to docs/builderspace/DESIGN.md. Map every colour to the existing tokens in
-frontend/app/globals.css (--background, --card, --foreground, --muted-foreground, --border, --refer,
---refer-ink, --routine, --urgent-flood); do not invent new colours.
+Use the Stitch MCP to fetch the "NazarAI Patient" project. Compare its colours, typography, spacing and
+component layout with DESIGN.md in the repository root (our design system, which the Stitch project was
+seeded with). Add a "Patient results screen" section to DESIGN.md describing this screen's layout, and map
+every colour to the existing tokens in frontend/app/globals.css (--background, --card, --foreground,
+--muted-foreground, --border, --refer, --refer-ink, --routine, --urgent-flood); do not invent new colours.
 ```
 
 **3c. Build**
@@ -84,7 +85,7 @@ do not scaffold a new project or add dependencies.
 Keep:
 - Data access as it is: Supabase with row-level security via the user-scoped server client.
   No new tables, migrations or service-role queries.
-- The design system in frontend/app/globals.css and docs/builderspace/DESIGN.md.
+- The design system in frontend/app/globals.css and DESIGN.md.
 - Reuse existing components: components/results/nearest-eye-care.tsx (NearestEyeCare, only for referred
   results), components/results/voice-counsellor.tsx (VoiceCounsellor, "Listen to this report"),
   components/clinical/notices.tsx (SafetyDisclaimer), components/clinical/referral-badge.tsx.
