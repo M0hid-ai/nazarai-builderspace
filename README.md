@@ -16,7 +16,8 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 | Technical product document | [docs/TECHNICAL_PRODUCT_DOCUMENT.md](docs/TECHNICAL_PRODUCT_DOCUMENT.md) |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
 | Code | https://github.com/M0hid-ai/nazarai-builderspace |
-| Google Stitch design | https://stitch.google.com/projects/7352272146037605149 (patient screen; built with Antigravity, evidence in [docs/builderspace/evidence](docs/builderspace/evidence)) |
+| Google Stitch designs | [NazarAI Patient](https://stitch.google.com/projects/7352272146037605149) (patient screen) and [NazarAI Clinic](https://stitch.google.com/projects/14260154251939345455) (clinic flow, made by Antigravity over the Stitch MCP) |
+| Stitch + Antigravity evidence | [docs/builderspace/evidence](docs/builderspace/evidence): screenshots, prompt logs, before and after |
 
 Screening / triage support only. **Not a medical diagnosis.**
 
@@ -38,8 +39,8 @@ Google technology runs the whole path, from the photo to the specialist visit. E
 
 | Tool | What we did with it | Evidence |
 |---|---|---|
-| **Google Stitch** | Seeded with our design system (`DESIGN.md`) and app screenshots, it designed the patient's mobile "My results" screen | [Stitch project](https://stitch.google.com/projects/7352272146037605149), [screenshots](docs/builderspace/evidence) |
-| **Google Antigravity** + the **Stitch MCP** server | Listed our Stitch projects, fetched the design over MCP, mapped every colour to our tokens in `DESIGN.md`, and implemented it as the live patient page `/my` (reviewed, built and deployed) | [prompt log with every tool call](docs/builderspace/evidence/antigravity-prompt-log.md), [walkthrough](docs/builderspace/evidence/antigravity-walkthrough.md), [live page screenshots](docs/builderspace/evidence/my-en.png) |
+| **Google Stitch** | Turned our design system (`DESIGN.md`) into a Stitch design system and designed 6 screens across the whole journey: patient results (English and Urdu-first), the health worker's result and photo quality check, and the specialist's worklist with a large-type variant | [NazarAI Patient](https://stitch.google.com/projects/7352272146037605149), [NazarAI Clinic](https://stitch.google.com/projects/14260154251939345455), [screenshots](docs/builderspace/evidence) |
+| **Google Antigravity** + the **Stitch MCP** server | Drove Stitch over MCP: created the NazarAI Clinic project from `DESIGN.md` and generated its screens. Then fetched the designs and shipped two features: the patient page `/my` and the specialist's mobile worklist (`/queue` on a phone). We reviewed, built, tested and deployed each one | [day 1 prompt log](docs/builderspace/evidence/antigravity-prompt-log.md), [day 2 prompt log](docs/builderspace/evidence/antigravity-prompt-log-day2.md), [before and after](docs/builderspace/evidence/README.md) |
 | **Gemini on Vertex AI**, **Cloud Speech-to-Text** | Transcribed and timed the subtitles of our pitch video | |
 
 

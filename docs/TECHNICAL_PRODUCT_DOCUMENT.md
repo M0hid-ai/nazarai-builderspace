@@ -59,7 +59,8 @@ NazarAI removes.
 9. **Referral worklist.** Urgent first, live updates, appointment booking and outcome tracking.
 10. **Patient records, roles and audit.** Four roles, clinic isolation enforced in the database, and an append-only
     audit log of every record access and change.
-11. **Patient portal** (`/my`). Designed in Google Stitch and built with Google Antigravity on event day.
+11. **Patient portal** (`/my`) and the **specialist's mobile worklist** (`/queue` on a phone). Both designed in
+    Google Stitch and built with Google Antigravity during the event.
 12. **Model performance page.** Real validation and external-test metrics next to the IDx-DR benchmark.
 
 ## 4. Architecture
@@ -108,7 +109,7 @@ Each one does core work on the path from photo to specialist visit.
 | Patients need to understand the result in their own language | Gemini on Vertex AI writes the Urdu or English explanation from the stored result, with structured output and a template fallback |
 | Many patients cannot read | Gemini Live speaks the explanation and answers questions |
 | A referral is useless if the patient never reaches a specialist | Google Maps Platform shows the nearest eye hospitals and the drive time |
-| The patient screen had to be designed and built during the event | Google Stitch designed it from our design system; Google Antigravity fetched the design through the Stitch MCP server and implemented it. Evidence: [builderspace/evidence](builderspace/evidence) |
+| New screens had to be designed and built during the event | Google Stitch designed 6 screens from our design system; Google Antigravity created a Stitch project over the Stitch MCP server, generated screens, fetched the designs and implemented two of them (`/my` and the mobile worklist). Evidence: [builderspace/evidence](builderspace/evidence) |
 
 ## 6. Model and results
 
