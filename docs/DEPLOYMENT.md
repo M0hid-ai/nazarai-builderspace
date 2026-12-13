@@ -86,6 +86,16 @@ Live project: `nazarai` (Mohid's Vercel account) → https://nazarai-jade.vercel
 4. Function duration: `/api/screen` declares `maxDuration = 120` (Fluid Compute). Cold ML starts can still be slow
    on the first request; warm the Space first.
 
+## 4b. Web app on Google Cloud Run (`nazarai-web`)
+Live: https://nazarai-web-1071799619266.asia-southeast1.run.app. Same code as Vercel; `frontend/Dockerfile` builds the Next.js standalone server
+(`NEXT_OUTPUT=standalone` switches it on in `next.config.ts`, so Vercel builds are unchanged).
+1. `NEXT_PUBLIC_*` values are baked in at build time. Put only those three in a temporary, git-ignored
+   `frontend/.env.production` (`NEXT_PUBLIC_APP_URL` = the Cloud Run URL). `.gcloudignore` keeps `.env.local` off the upload.
+2. Server variables go in a YAML env file outside the repo (same names as the Vercel list above).
+3. `gcloud run deploy nazarai-web --source frontend --project nazarai-gdg --region asia-southeast1 --allow-unauthenticated
+   --min-instances 0 --max-instances 1 --memory 1Gi --cpu 1 --cpu-boost --timeout 300 --env-vars-file <file>`
+4. Add the URL to the voice relay's `ALLOWED_ORIGINS` (`nazarai-live`), then run the checks in section 5 with `BASE_URL` set to it.
+
 ## 5. Verify
 - `https://<app>/api/health` → every check `ok: true`.
 - `cd frontend && BASE_URL=https://<app> npm run smoke:e2e` (reads `.env.local`; needs `npm run seed:demo` first).
