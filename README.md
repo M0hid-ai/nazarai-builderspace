@@ -215,4 +215,11 @@ Secret Manager (ML service) · Gemini on Vertex AI (report wording) · Gemini Li
 > یہ اے آئی اسکریننگ کا نتیجہ ہے، طبی تشخیص نہیں۔ تصدیق اور علاج کے لیے آنکھوں کے ماہر ڈاکٹر سے رجوع کریں۔
 
 ## Team
-Team Initial Commit: Mohid Fida · Hassan · Maavia Khalid · Qurat Ul Ain
+Team Initial Commit
+
+| Name | Role |
+|---|---|
+| Hassan Ali | Team lead |
+| Mohid Fida | Lead developer |
+| Maavia Khalid | Research and testing |
+| Qurat Ul Ain | Design and pitch |
