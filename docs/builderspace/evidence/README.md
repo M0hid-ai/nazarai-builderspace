@@ -53,6 +53,17 @@ the journey: health worker → quality gate → result → specialist → patien
 | Health worker: photo quality check | [quality.jpg](stitch-clinic/quality.jpg) | `/screen` |
 | Patient: my result in Urdu | [patient-urdu.jpg](stitch-clinic/patient-urdu.jpg) | `/my` |
 
+The same project in the Stitch web app: the agent's request in the side panel, the DESIGN.md design system node on
+the left of the canvas, then the five screens.
+
+![NazarAI Clinic in the Stitch web app](stitch-clinic/ui-workspace.png)
+
+More from the Stitch web app: [canvas](stitch-clinic/ui-canvas.png),
+[canvas close-up](stitch-clinic/ui-canvas-closeup.png),
+[quality check and Urdu screens](stitch-clinic/ui-quality-and-urdu.png),
+[Urdu patient screen at 390 × 1032](stitch-clinic/ui-urdu-screen.png),
+[health worker result screen](stitch-clinic/ui-result-screen.png).
+
 Screen ids and notes: [stitch-screens.md](stitch-screens.md). Antigravity's task: [agy-task-stitch-screens.md](agy-task-stitch-screens.md).
 
 What did not work first time, kept in the log: the first two attempts generated nothing, because Stitch refuses MCP
