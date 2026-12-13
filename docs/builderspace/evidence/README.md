@@ -92,7 +92,7 @@ validator (`validateExplanation`) checks for in production.
 
 ![AI Studio run: Urdu patient explanation with structured output](aistudio-urdu.png)
 
-The setup we used, step by step: [aistudio-test.md](aistudio-test.md).
+We then ran Gemini's answer through the app's own validator (`validateExplanation`): accepted as an Urdu report, 73 words, 0 Latin letters, same grade and urgency. Full write-up: [aistudio.md](aistudio.md). Setup: [aistudio-test.md](aistudio-test.md).
 
 ## Antigravity prompt logs
 
