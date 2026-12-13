@@ -1,4 +1,4 @@
-# Built with Google Stitch and Google Antigravity
+# Built with Google Stitch, Google Antigravity and Google AI Studio
 
 Evidence from the BuilderSpace sprint (12 and 13 Dec 2026). Everything here comes from real use: the Stitch projects are
 public, and the Antigravity logs are exported from the agent's own conversation store.
@@ -82,6 +82,17 @@ off. Antigravity fetched the Stitch worklist design over MCP and implemented a c
 
 Antigravity's task: [agy-task-worklist.md](agy-task-worklist.md). The mapping and deliberate differences are in the
 "Specialist worklist on mobile (from Stitch)" section of [`DESIGN.md`](../../../DESIGN.md).
+
+## Google AI Studio: prototyping the patient report prompt
+
+We ran the app's real Gemini report setup in AI Studio: the system instructions from `frontend/lib/server/report.ts`,
+structured output on, and the exact input the app sends for an urgent grade 3 result in Urdu. Gemini returned a plain
+Urdu explanation that keeps the given stage and urgency and adds no new findings, which is the behaviour the app's
+validator (`validateExplanation`) checks for in production.
+
+![AI Studio run: Urdu patient explanation with structured output](aistudio-urdu.png)
+
+The setup we used, step by step: [aistudio-test.md](aistudio-test.md).
 
 ## Antigravity prompt logs
 
