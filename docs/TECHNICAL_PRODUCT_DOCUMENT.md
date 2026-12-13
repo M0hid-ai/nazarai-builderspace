@@ -8,6 +8,7 @@ GDG BuilderSpace Challenge 2026 Â· Healthcare, Diagnostics and Patient Support Â
 | Live app (Google Cloud Run) | https://nazarai-web-1071799619266.asia-southeast1.run.app |
 | Live app (Vercel mirror) | https://nazarai-builderspace.vercel.app |
 | Code | https://github.com/M0hid-ai/nazarai-builderspace |
+| Demo video | https://youtu.be/lGTurHK77cs |
 | Architecture diagram | [docs/architecture.svg](architecture.svg) (details in [ARCHITECTURE.md](ARCHITECTURE.md)) |
 | Try it | [Open the demo as the health worker](https://nazarai-builderspace.vercel.app/auth/demo?as=health-worker): one click, no sign-up |
 

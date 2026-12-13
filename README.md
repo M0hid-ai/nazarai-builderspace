@@ -12,6 +12,7 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 |---|---|
 | Live app (Google Cloud Run) | https://nazarai-web-1071799619266.asia-southeast1.run.app |
 | Live app (Vercel mirror, same build) | https://nazarai-builderspace.vercel.app |
+| Demo video (3 min) | https://youtu.be/lGTurHK77cs |
 | Architecture diagram | [docs/architecture.svg](docs/architecture.svg) |
 | Technical product document | [docs/TECHNICAL_PRODUCT_DOCUMENT.md](docs/TECHNICAL_PRODUCT_DOCUMENT.md) |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
