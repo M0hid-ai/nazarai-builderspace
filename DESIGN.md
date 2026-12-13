@@ -125,3 +125,19 @@ Every colour used on the Stitch screen and its Aperture theme maps to our existi
 - **Urgent card text contrast:** Stitch's Aperture theme suggests near-black text (`#181818`) on `#e5484d` for the urgent flood card; our implementation keeps `--urgent-ink: #ffffff` in `frontend/app/globals.css`.
 - **Full bilingual toggle, history and specialist note:** Our screen switches all copy and layout direction (LTR / RTL) when toggling Urdu, renders `SafetyDisclaimer` in both languages, shows a `specialist_note` card when present, expands the single PDF button into a slip card with alternate-language PDF and full report links, and includes "Earlier results" plus "Link another record".
 - **Translucent hairline borders:** Stitch expresses `--border` (`#1c1e22`) and `--border-strong` (`#2a2d33`) as solid hex values, while `frontend/app/globals.css` keeps translucent white hairlines (`rgb(255 255 255 / 0.09)` and `rgb(255 255 255 / 0.16)`).
+
+## Specialist worklist on mobile (from Stitch)
+
+Fetched from the Stitch project **NazarAI Clinic** (`projects/14260154251939345455`), screen **Eye specialist: referral worklist** (`projects/14260154251939345455/screens/d89876d0c98343548b7247bf297bc353`, mobile layout).
+
+### Implementation
+
+- **Responsive split in `frontend/components/queue/clinic-queue.tsx`:** Below the `sm` breakpoint, screenings render as an `sm:hidden` vertical list of cards; from `sm` up, the existing six-column table stays intact inside `hidden sm:block`.
+- **Card layout:** Each card is a single `<Link>` to `/screenings/{id}` styled with `bg-card`, hairline `border-border`, and `rounded-2xl`, keeping the existing `flash === r.id` highlight, refresh opacity dimming, loading skeleton, empty state, and accessible link label.
+- **Card contents:** Top row shows the patient's full name (or `demo_patient_code`, plus `dev model` badge when untrained), `MR {mrn}` in `font-mono`, and the screened time (`formatTime` for `today`, `formatDateTime` otherwise) alongside `ReferralBadge` (or the existing `"Retake photo"` chip when `quality_ok` is false). A hairline-separated bottom row shows the AI grade (`"{grade} · {short}"` or `"Not graded"`) and `ReferralStatusBadge` when applicable (or the confidence label for routine graded screenings).
+
+### Deliberate differences from the Stitch mock
+
+- **Live queue data and existing controls above the list:** Keeps the existing `"Open referrals"` / `"Today (PKT)"` / `"All screenings"` filter pills, live status indicator, refresh button, and urgency summary line above the list instead of Stitch's static header, inline summary pills, filter icon button, and fixed bottom navigation bar.
+- **Colour and border restraint (`DESIGN.md`):** Cards use near-black `bg-card` (`#0c0e11`) and translucent hairline `border-border`, and urgency/follow-up colours come only from the existing `ReferralBadge` and `ReferralStatusBadge` components rather than Stitch's tinted pill backgrounds, `#3c4a41` borders, or urgent-coloured `"Not booked"` text.
+- **Live clinical fields:** Displays the real AI grade and follow-up/confidence state rather than Stitch's mock captions (`"Escalated by second reader"`, `"Booked Tue 10:30"`).

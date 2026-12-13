@@ -17,7 +17,7 @@ import { ApiError, getQueue } from "@/lib/client/api";
 import { subscribeToQueue, type RealtimeStatus } from "@/lib/client/realtime";
 import { CONFIDENCE_LABEL, confidenceLevel, GRADES } from "@/lib/clinical";
 import { formatDateTime, formatTime } from "@/lib/format";
-import type { QueueResponse } from "@/lib/types";
+import type { QueueResponse, ScreeningRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const LIVE_LABEL: Record<RealtimeStatus, string> = { connecting: "Connecting…", live: "Live updates", offline: "Auto-refresh every 30 s" };
@@ -126,90 +126,176 @@ export function ClinicQueue() {
         </Alert>
       )}
 
-      <div className={cn("overflow-hidden rounded-2xl border border-border bg-card transition-opacity", data && refreshing && "opacity-60")}>
-        <div className="overflow-x-auto">
-          <Table>
-            <caption className="sr-only">Screenings sorted by urgency, then most recent first</caption>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead className="pl-5">Priority</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>AI grade</TableHead>
-                <TableHead>Follow-up</TableHead>
-                <TableHead>Screened</TableHead>
-                <TableHead className="pr-5"><span className="sr-only">Open</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!data &&
-                !error &&
-                Array.from({ length: 4 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell colSpan={6} className="px-5"><Skeleton className="h-6 w-full" /></TableCell>
+      <div className={cn("space-y-4 transition-opacity sm:hidden", data && refreshing && "opacity-60")}>
+        {!data &&
+          !error &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2.5 rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-5 w-36" />
+                  <Skeleton className="h-3.5 w-28" />
+                </div>
+                <Skeleton className="h-5 w-24 rounded-full" />
+              </div>
+              <div className="flex items-center justify-between border-t border-border pt-2.5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            </div>
+          ))}
+        {data?.items.length === 0 && (
+          <div className="rounded-2xl border border-border bg-card px-5 py-14 text-center">
+            <QueueEmptyState scope={scope} />
+          </div>
+        )}
+        {data?.items.map((r) => {
+          const screenedAt = scope === "today" ? formatTime(r.created_at) : formatDateTime(r.created_at);
+          const conf = r.quality_ok ? confidenceLevel(r.confidence) : null;
+          return (
+            <Link
+              key={r.id}
+              href={`/screenings/${r.id}`}
+              aria-label={screeningAriaLabel(r)}
+              className={cn(
+                "block space-y-2.5 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/40",
+                flash === r.id && "bg-secondary motion-safe:animate-pulse",
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-base font-medium text-foreground">
+                    {r.patient ? r.patient.full_name : (r.demo_patient_code ?? <span className="text-muted-foreground">–</span>)}
+                    {!r.model_trained && <Badge variant="destructive" className="ml-2">dev model</Badge>}
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    {r.patient && <span className="font-mono">MR {r.patient.mrn}</span>}
+                    <span className="whitespace-nowrap" title={formatDateTime(r.created_at)}>
+                      {r.patient && <span aria-hidden="true">· </span>}
+                      {screenedAt}
+                    </span>
+                  </div>
+                </div>
+                <div className="shrink-0">{renderPriority(r)}</div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
+                <span className="text-muted-foreground">{gradeLine(r)}</span>
+                {r.quality_ok && r.referral_status !== "not_required" ? (
+                  <ReferralStatusBadge status={r.referral_status} />
+                ) : (
+                  conf && <span className="text-muted-foreground">{CONFIDENCE_LABEL[conf]} confidence</span>
+                )}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="hidden sm:block">
+        <div className={cn("overflow-hidden rounded-2xl border border-border bg-card transition-opacity", data && refreshing && "opacity-60")}>
+          <div className="overflow-x-auto">
+            <Table>
+              <caption className="sr-only">Screenings sorted by urgency, then most recent first</caption>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="pl-5">Priority</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>AI grade</TableHead>
+                  <TableHead>Follow-up</TableHead>
+                  <TableHead>Screened</TableHead>
+                  <TableHead className="pr-5"><span className="sr-only">Open</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {!data &&
+                  !error &&
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={6} className="px-5"><Skeleton className="h-6 w-full" /></TableCell>
+                    </TableRow>
+                  ))}
+                {data?.items.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-14 text-center">
+                      <QueueEmptyState scope={scope} />
+                    </TableCell>
+                  </TableRow>
+                )}
+                {data?.items.map((r) => (
+                  <TableRow
+                    key={r.id}
+                    className={cn("cursor-pointer", flash === r.id && "bg-secondary motion-safe:animate-pulse")}
+                    onClick={() => router.push(`/screenings/${r.id}`)}
+                  >
+                    <TableCell className="pl-5">{renderPriority(r)}</TableCell>
+                    <TableCell className="font-medium">
+                      {r.patient ? (
+                        <>
+                          <span className="block">{r.patient.full_name}</span>
+                          <span className="block font-mono text-xs font-normal text-muted-foreground">
+                            MR {r.patient.mrn} · {patientFacts(r.patient)[0]}
+                          </span>
+                        </>
+                      ) : (
+                        (r.demo_patient_code ?? <span className="text-muted-foreground">–</span>)
+                      )}
+                      {!r.model_trained && <Badge variant="destructive" className="ml-2">dev model</Badge>}
+                    </TableCell>
+                    <TableCell>{gradeLine(r)}</TableCell>
+                    <TableCell>
+                      {r.quality_ok && r.referral_status !== "not_required" ? (
+                        <ReferralStatusBadge status={r.referral_status} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{r.quality_ok && confidenceLevel(r.confidence) ? `${CONFIDENCE_LABEL[confidenceLevel(r.confidence)!]} confidence` : "–"}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground" title={formatDateTime(r.created_at)}>
+                      {scope === "today" ? formatTime(r.created_at) : formatDateTime(r.created_at)}
+                    </TableCell>
+                    <TableCell className="pr-5 text-right">
+                      <Link href={`/screenings/${r.id}`} aria-label={screeningAriaLabel(r)} onClick={(e) => e.stopPropagation()} className="inline-flex rounded-md p-1 text-muted-foreground hover:text-foreground">
+                        <ChevronRight className="size-4" />
+                      </Link>
+                    </TableCell>
                   </TableRow>
                 ))}
-              {data?.items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-14 text-center">
-                    <Inbox className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-                    <p className="mt-2 font-medium">{scope === "open" ? "No open referrals" : `No screenings ${scope === "today" ? "today" : "yet"}`}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {scope === "open" ? "Referable results waiting for specialist follow-up appear here, urgent first." : "Screened patients appear here automatically, most urgent first."}
-                    </p>
-                    <Button asChild className="mt-4" size="sm"><Link href="/screen">Screen a patient</Link></Button>
-                  </TableCell>
-                </TableRow>
-              )}
-              {data?.items.map((r) => (
-                <TableRow
-                  key={r.id}
-                  className={cn("cursor-pointer", flash === r.id && "bg-secondary motion-safe:animate-pulse")}
-                  onClick={() => router.push(`/screenings/${r.id}`)}
-                >
-                  <TableCell className="pl-5">
-                    {r.quality_ok && r.urgency ? (
-                      <ReferralBadge urgency={r.urgency} />
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                        <CameraOff className="size-3.5" /> Retake photo
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {r.patient ? (
-                      <>
-                        <span className="block">{r.patient.full_name}</span>
-                        <span className="block font-mono text-xs font-normal text-muted-foreground">
-                          MR {r.patient.mrn} · {patientFacts(r.patient)[0]}
-                        </span>
-                      </>
-                    ) : (
-                      (r.demo_patient_code ?? <span className="text-muted-foreground">–</span>)
-                    )}
-                    {!r.model_trained && <Badge variant="destructive" className="ml-2">dev model</Badge>}
-                  </TableCell>
-                  <TableCell>{r.grade != null ? `${r.grade} · ${GRADES[r.grade].short}` : "Not graded"}</TableCell>
-                  <TableCell>
-                    {r.quality_ok && r.referral_status !== "not_required" ? (
-                      <ReferralStatusBadge status={r.referral_status} />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">{r.quality_ok && confidenceLevel(r.confidence) ? `${CONFIDENCE_LABEL[confidenceLevel(r.confidence)!]} confidence` : "–"}</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground" title={formatDateTime(r.created_at)}>
-                    {scope === "today" ? formatTime(r.created_at) : formatDateTime(r.created_at)}
-                  </TableCell>
-                  <TableCell className="pr-5 text-right">
-                    <Link href={`/screenings/${r.id}`} aria-label={`Open screening for ${r.patient?.full_name ?? r.demo_patient_code ?? r.id.slice(0, 8)}`} onClick={(e) => e.stopPropagation()} className="inline-flex rounded-md p-1 text-muted-foreground hover:text-foreground">
-                      <ChevronRight className="size-4" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function screeningAriaLabel(r: ScreeningRecord) {
+  return `Open screening for ${r.patient?.full_name ?? r.demo_patient_code ?? r.id.slice(0, 8)}`;
+}
+
+function gradeLine(r: ScreeningRecord) {
+  return r.grade != null ? `${r.grade} · ${GRADES[r.grade].short}` : "Not graded";
+}
+
+function renderPriority(r: ScreeningRecord) {
+  if (r.quality_ok && r.urgency) {
+    return <ReferralBadge urgency={r.urgency} />;
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+      <CameraOff className="size-3.5" /> Retake photo
+    </span>
+  );
+}
+
+function QueueEmptyState({ scope }: { scope: "open" | "today" | "all" }) {
+  return (
+    <>
+      <Inbox className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+      <p className="mt-2 font-medium">{scope === "open" ? "No open referrals" : `No screenings ${scope === "today" ? "today" : "yet"}`}</p>
+      <p className="text-sm text-muted-foreground">
+        {scope === "open" ? "Referable results waiting for specialist follow-up appear here, urgent first." : "Screened patients appear here automatically, most urgent first."}
+      </p>
+      <Button asChild className="mt-4" size="sm"><Link href="/screen">Screen a patient</Link></Button>
+    </>
   );
 }
