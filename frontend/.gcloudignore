@@ -1,0 +1,11 @@
+# Upload for Cloud Build. Never ship secrets: .env.local stays on the laptop.
+.gcloudignore
+.git
+node_modules/
+.next/
+.vercel/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+tests/
