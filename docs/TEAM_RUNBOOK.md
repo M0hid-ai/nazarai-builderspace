@@ -12,13 +12,13 @@ Short version: **we train on Kaggle and run the app in the cloud. Nobody downloa
 | **Inference (the model answering)** | Hugging Face Space `<hf-user>/nazarai-ml`, FastAPI + ONNX on CPU. Downloads the weights from the model repo at startup | Hassan deploys the Space | Nothing |
 | **Website + API gateway** | Vercel (root `frontend/`), redeploys automatically on every push to `main` | Mohid | Nothing |
 | **Database + temporary image upload** | Supabase (Postgres + private bucket `retina-uploads`) | Mohid (one-time setup) | Nothing |
-| **Patient report text** | Anthropic Claude API, called by the Vercel server routes | none (automatic) | Nothing |
+| **Patient report text** | Gemini on Vertex AI, called by the server routes (fixed template fallback) | none (automatic) | Nothing |
 
 ```
 Phone/laptop browser ─► Vercel (Next.js pages + /api/*) ─► HF Space (quality gate · grade · Grad-CAM · PDF)
                                        │                         ▲ downloads weights at startup
                                        ├─► Supabase (screenings, queue)       HF model repo ◄─ Kaggle training run
-                                       └─► Claude API (explanation text only)
+                                       └─► Gemini on Vertex AI (explanation text only)
 ```
 
 **Rule: the HF model repo is the only place the "current model" lives.** Kaggle produces it, the Space serves it, and

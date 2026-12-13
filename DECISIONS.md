@@ -5,7 +5,7 @@ One line per significant decision. Newest last.
 ## Infrastructure (approved update, 2026-11-25)
 - **Supabase PostgreSQL** replaces SQLite/in-memory storage for screenings and reports; one database, no competing stores.
 - **Supabase Storage** private bucket `retina-uploads` (10 MB, JPEG/PNG/WebP only). Browser uploads with a short-lived signed upload URL; the server downloads, sends to the ML service and **deletes the object in a `finally` block**. Orphaned uploads older than 15 min are swept opportunistically by `/api/uploads/sign` (Supabase forbids deleting `storage.objects` rows in SQL, so a SQL cron job is not an option).
-- **Next.js route handlers are the API gateway.** The browser never sees the service-role key, ML API key or Anthropic key; FastAPI is called server-to-server with `X-API-Key`.
+- **Next.js route handlers are the API gateway.** The browser never sees the service-role key, ML API key or LLM key; FastAPI is called server-to-server with `X-API-Key`.
 - **RLS on, zero policies for `anon`/`authenticated`** (plus `REVOKE ALL`). Simplest correct posture for an app without user accounts; all reads go through server routes.
 - **Realtime via broadcast, not `postgres_changes`.** `postgres_changes` would need an anon `SELECT` policy on screenings; instead an `AFTER INSERT` trigger calls `realtime.send()` with only `{id, urgency}` on the public topic `clinic-queue`, and clients refetch `/api/queue`. Polling every 30 s is the fallback. A Realtime failure can never fail an insert (exception swallowed with a warning).
 - **FastAPI on Hugging Face Spaces (Docker, port 7860, uid 1000)**; weights downloaded at startup from a private HF model repo, never committed.
@@ -31,7 +31,7 @@ One line per significant decision. Newest last.
 
 ## Product / safety
 - **LLM writes only the explanation paragraph.** Grade label, referral action, borderline note and disclaimer are rendered from fixed bilingual templates (UI and PDF). LLM output is validated (language/script, length, no contradictory "grade N", no "urgent" for non-referable, no "diagnosis" claims) and falls back to the template on failure, refusal, timeout or missing key.
-- Claude model `claude-opus-5-5`, effort `low` (short rewriting task, live-demo latency), server-side refusal fallback enabled (`fallbacks: "default"`), 30 s timeout, 1 retry.
+- First LLM settings: low reasoning effort (short rewriting task, live-demo latency), 30 s timeout, 1 retry. Replaced by Gemini on Vertex AI on 2026-12-11 (see below).
 - PDF in the Python service with ReportLab; Urdu shaped with arabic-reshaper + python-bidi in **Noto Naskh Arabic** (ReportLab cannot shape Nastaliq). Lines are wrapped on logical text *before* bidi reordering, otherwise wrapped Urdu paragraphs come out in reverse line order. The web UI uses Noto Nastaliq Urdu.
 - Retinal images and heatmaps are never stored server-side; the browser keeps the last 4 results in `sessionStorage` for the result/explainability pages.
 - Rejected (quality-gate) screenings are stored too (`quality_ok=false`, grade NULL) so the clinic sees "retake needed" counts; DB constraints make it impossible to store a grade for a rejected image or a non-urgent grade 3–4.

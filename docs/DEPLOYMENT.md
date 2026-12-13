@@ -81,7 +81,7 @@ Live project: `nazarai` (Mohid's Vercel account) → https://nazarai-jade.vercel
 3. Environment variables (Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
    `NEXT_PUBLIC_APP_URL=https://nazarai-jade.vercel.app`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`,
    `ML_SERVICE_URL=https://<hf-user>-nazarai-ml.hf.space`, `ML_SERVICE_API_KEY` (same value as the Space secret),
-   `DEMO_ACCOUNTS` (sign-in page demo buttons). Optional: `ANTHROPIC_API_KEY`. Do **not** set
+   `DEMO_ACCOUNTS` (sign-in page demo buttons). Optional: `VERTEX_API_KEY`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `GEMINI_MODEL`. Do **not** set
    `ALLOW_UNTRAINED_MODEL` in production. `NEXT_PUBLIC_*` values are baked in at build time, so redeploy after changing them.
 4. Function duration: `/api/screen` declares `maxDuration = 120` (Fluid Compute). Cold ML starts can still be slow
    on the first request; warm the Space first.
