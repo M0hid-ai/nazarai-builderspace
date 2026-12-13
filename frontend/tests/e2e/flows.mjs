@@ -61,9 +61,9 @@ await step("wrong password shows a generic error", async () => {
 
 // ---------------------------------------------------------------- operator
 const op = await session(`health.worker@${D}`, PW);
-await step("operator lands on the dashboard with clinic stats", async () => {
+await step("operator lands on the dashboard with today's clinic summary", async () => {
   assert.match(op.page.url(), /\/dashboard/);
-  await op.page.getByText("Registered patients").waitFor();
+  await op.page.getByText("Today so far").waitFor();
 });
 
 await step("operator searches patients (debounced, server-side)", async () => {
