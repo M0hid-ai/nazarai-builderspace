@@ -221,5 +221,5 @@ Team Initial Commit
 |---|---|
 | Hassan Ali | Team lead |
 | Mohid Fida | Lead developer |
-| Maavia Khalid | Research and testing |
-| Qurat Ul Ain | Design and pitch |
+| Maavia Khalid | Design and pitch |
+| Qurat Ul Ain | Research and testing |
