@@ -6,7 +6,6 @@
 > patients who need them.
 
 **GDG BuilderSpace Challenge 2026 (GDG on Campus IST × GDG Islamabad), Healthcare, Diagnostics and Patient Support. Team Initial Commit.**
-First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthcare). The CYE submission stays frozen at https://nazarai-jade.vercel.app.
 
 | | |
 |---|---|
