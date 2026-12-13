@@ -10,7 +10,10 @@ First place at the Capital Youth Expo Hackathon 2026 (Innovation Sprint, Healthc
 
 | | |
 |---|---|
-| Live app | https://nazarai-builderspace.vercel.app |
+| Live app (Google Cloud Run) | https://nazarai-web-1071799619266.asia-southeast1.run.app |
+| Live app (Vercel mirror, same build) | https://nazarai-builderspace.vercel.app |
+| Architecture diagram | [docs/architecture.svg](docs/architecture.svg) |
+| Technical product document | [docs/TECHNICAL_PRODUCT_DOCUMENT.md](docs/TECHNICAL_PRODUCT_DOCUMENT.md) |
 | Pitch deck | [docs/NazarAI-pitch-deck.pdf](docs/NazarAI-pitch-deck.pdf) |
 | Code | https://github.com/M0hid-ai/nazarai-builderspace |
 | Google Stitch design | https://stitch.google.com/projects/7352272146037605149 (patient screen; built with Antigravity, evidence in [docs/builderspace/evidence](docs/builderspace/evidence)) |
@@ -22,7 +25,7 @@ Google technology runs the whole path, from the photo to the specialist visit. E
 
 | Google technology | What it does in NazarAI | Where |
 |---|---|---|
-| **Cloud Run** (+ Artifact Registry, Secret Manager) | Runs the ML service: quality gate, ONNX grading, Grad-CAM heatmap, PDF referral slip. Scales to zero; 1.6–2.1 s per image warm | `backend/Dockerfile.cloudrun`, `scripts/deploy_cloud_run.sh` |
+| **Cloud Run** (+ Artifact Registry, Secret Manager) | Runs the ML service: quality gate, ONNX grading, Grad-CAM heatmap, PDF referral slip. Scales to zero; 1.6–2.1 s per image warm. Also serves the web app and API gateway (`nazarai-web`, Next.js standalone) | `backend/Dockerfile.cloudrun`, `scripts/deploy_cloud_run.sh`, `frontend/Dockerfile` |
 | **MedSigLIP** (Health AI Developer Foundations), on Cloud Run | Second reader: reads every graded photo independently and can only escalate it to "refer". Validated on Messidor-2 before shipping: catches 11 of the 28 referable cases the main model missed | `backend/app/second_reader.py`, `supabase/migrations/20261212000000_second_reader.sql` |
 | **Gemini on Vertex AI** (structured output) | Writes the patient's explanation in plain Urdu or English, only from the stored result. It cannot change the grade or referral; output that fails validation falls back to the fixed template | `frontend/lib/server/report.ts` |
 | **Gemini Live on Vertex AI** (+ a Cloud Run relay) | "Listen to this report": a voice counsellor explains the result out loud in Urdu or English and answers spoken or typed questions, for patients who cannot read. Grounded in the stored result through a signed, single-use ticket; it cannot change the result | `live/relay.py`, `frontend/lib/server/counsellor.ts`, `components/results/voice-counsellor.tsx` |
@@ -88,8 +91,12 @@ cases on the external test, so it is combined with **EyePACS** (US screening pho
 **IDRiD**, also from India, is kept as a fully held-out external test set.
 
 ## Architecture
+![NazarAI architecture](docs/architecture.svg)
+
+Full write-up: [docs/TECHNICAL_PRODUCT_DOCUMENT.md](docs/TECHNICAL_PRODUCT_DOCUMENT.md).
+
 ```
-Browser ─► Vercel (Next.js pages + /api/* gateway) ─► Supabase (PostgreSQL · private Storage · Realtime)
+Browser ─► Cloud Run / Vercel (Next.js pages + /api/* gateway) ─► Supabase (PostgreSQL · private Storage · Realtime)
                      │
                      ├────► Google Cloud Run: FastAPI ML service
                      │      (quality gate · ONNX grading · Grad-CAM · PDF · MedSigLIP second reader)
@@ -114,7 +121,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API_DOCUMENTATION
 ### Why this hosting
 | Need | Choice | Why not the alternatives |
 |---|---|---|
-| Web app + API gateway | **Vercel Hobby** | Built for Next.js; deploys from GitHub on every push. Netlify / Cloudflare Pages support Next.js 16 server routes less directly. |
+| Web app + API gateway | **Google Cloud Run** (`nazarai-web`, `asia-southeast1`, min 0 / max 1) and **Vercel Hobby** (same build) | Cloud Run runs the Next.js standalone server from `frontend/Dockerfile`, in the same region as the ML service. Vercel deploys from GitHub on every push and stays as the mirror. Netlify / Cloudflare Pages support Next.js 16 server routes less directly. |
 | Database, image upload, live queue | **Supabase Free** | The only free service with Postgres + private file storage + realtime in one place. Neon has no storage or realtime; Firebase would need a rewrite to a document database. |
 | ML inference | **Google Cloud Run** (2 vCPU, 4 GiB, min 0 / max 1 instance, `asia-southeast1`) | Scales to zero, so it costs nothing idle; weights are baked into a private image, so no model-hub token at runtime. The CYE deployment used Hugging Face Spaces (Docker, CPU Basic), which needs HF PRO. |
 | (CYE) ML inference | **Hugging Face Spaces (Docker, CPU Basic: 2 vCPU, 16 GB)** | Since mid-2026 a Docker Space needs HF PRO ($9/month); the CPU Basic hardware itself has no hourly cost. Cheapest option that fits ONNX + PyTorch Grad-CAM: Render's free tier (512 MB) is too small; Railway and Fly.io have no lasting free tier. Live: https://hassanali0987654-nazarai-ml.hf.space/health |
