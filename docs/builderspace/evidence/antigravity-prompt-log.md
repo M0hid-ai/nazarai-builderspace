@@ -9,14 +9,14 @@ Conversation `50c025f3-81c0-4743-be8a-9e740179665d`, 68 steps. Mode: edit only (
 **Prompt sent to the agent:**
 
 ```
-Read the task in C:\Users\HP\AppData\Local\Temp\claude\s\568489986578\scratchpad\agy-build.txt and do it exactly.
+Read the task in <task folder>\agy-build.txt and do it exactly.
 ```
 
 **Tool calls, in order:**
 
 | Step | Tool | Arguments |
 |---|---|---|
-| 1 | `read_file` | `{"Path": "C:\\Users\\HP\\AppData\\Local\\Temp\\claude\\s\\568489986578\\scratchpad\\agy-build.txt"}` |
+| 1 | `read_file` | `{"Path": "<task folder>\\agy-build.txt"}` |
 | 3 | `read_file` | `{"Path": "C:\\Users\\HP\\.gemini\\config\\plugins\\modern-web-guidance-plugin\\skills\\modern-web-guidance\\SKILL.md"}` |
 | 11 | `read_file` | `{"Path": "C:\\Users\\HP\\Desktop\\Nazar-ai\\nazarai-builderspace\\frontend\\components\\results\\nearest-eye-care.tsx"}` |
 | 20 | `read_file` | `{"Path": "C:\\Users\\HP\\Desktop\\Nazar-ai\\nazarai-builderspace\\frontend\\app\\screenings\\[id]\\page.tsx"}` |
@@ -95,14 +95,14 @@ Conversation `2e56c39c-5d4c-43da-9e8c-ffc904b75083`, 34 steps. Full task text: a
 **Prompt sent to the agent:**
 
 ```
-Read the task in C:\Users\HP\AppData\Local\Temp\claude\s\568489986578\scratchpad\agy-stitch.txt and do it exactly.
+Read the task in <task folder>\agy-stitch.txt and do it exactly.
 ```
 
 **Tool calls, in order:**
 
 | Step | Tool | Arguments |
 |---|---|---|
-| 1 | `read_file` | `{"Path": "C:\\Users\\HP\\AppData\\Local\\Temp\\claude\\s\\568489986578\\scratchpad\\agy-stitch.txt"}` |
+| 1 | `read_file` | `{"Path": "<task folder>\\agy-stitch.txt"}` |
 | 3 | `read_file` | `{"Path": "C:\\Users\\HP\\.gemini\\antigravity-cli\\mcp\\stitch\\get_project.json"}` |
 | 13 | `call_mcp_tool` | `{"Arguments": {"name": "projects/7352272146037605149"}, "ServerName": "stitch", "ToolName": "get_project"}` |
 | 14 | `get_project` | `{"name": "projects/7352272146037605149"}` |
