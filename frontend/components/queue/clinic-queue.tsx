@@ -168,12 +168,9 @@ export function ClinicQueue() {
                     {r.patient ? r.patient.full_name : (r.demo_patient_code ?? <span className="text-muted-foreground">–</span>)}
                     {!r.model_trained && <Badge variant="destructive" className="ml-2">dev model</Badge>}
                   </p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  <div className="mt-0.5 flex flex-col gap-0.5 text-xs text-muted-foreground">
                     {r.patient && <span className="font-mono">MR {r.patient.mrn}</span>}
-                    <span className="whitespace-nowrap" title={formatDateTime(r.created_at)}>
-                      {r.patient && <span aria-hidden="true">· </span>}
-                      {screenedAt}
-                    </span>
+                    <span className="whitespace-nowrap" title={formatDateTime(r.created_at)}>{screenedAt}</span>
                   </div>
                 </div>
                 <div className="shrink-0">{renderPriority(r)}</div>
