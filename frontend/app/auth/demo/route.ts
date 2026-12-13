@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { DEMO_LANDING } from "@/lib/demo";
 import { demoAccountFor } from "@/lib/server/demo-accounts";
+import { publicUrl } from "@/lib/server/public-url";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
   const slug = request.nextUrl.searchParams.get("as") ?? "";
-  const to = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.href), 303);
+  const to = (path: string) => NextResponse.redirect(publicUrl(request, path), 303);
 
   if (request.headers.get("sec-fetch-site") === "cross-site") return to("/auth/sign-in");
   const limited = rateLimit(request, "demo-sign-in", 20, 60_000);

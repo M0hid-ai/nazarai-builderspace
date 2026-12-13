@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { publicUrl } from "@/lib/server/public-url";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
@@ -23,8 +24,7 @@ export async function GET(request: NextRequest) {
   } else if (tokenHash && type) {
     ok = !(await sb.auth.verifyOtp({ type, token_hash: tokenHash })).error;
   }
-  const dest = url.clone();
-  dest.search = "";
+  const dest = publicUrl(request, "/");
   if (ok) {
     dest.pathname = next;
   } else {

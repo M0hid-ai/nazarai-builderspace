@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { publicUrl } from "@/lib/server/public-url";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /** Demo roles the guided demo may hand over to after signing out (see components/site/demo-guide.tsx). */
@@ -21,9 +22,7 @@ export async function POST(request: NextRequest) {
   } catch {
     /* not configured: nothing to sign out of */
   }
-  const to = request.nextUrl.clone();
   // Switching demo roles goes straight through the one-click route: no sign-in form in between.
-  to.pathname = switchTo ? "/auth/demo" : "/auth/sign-in";
-  to.search = switchTo ? `?as=${switchTo}` : "?signed_out=1";
+  const to = publicUrl(request, switchTo ? `/auth/demo?as=${switchTo}` : "/auth/sign-in?signed_out=1");
   return NextResponse.redirect(to, { status: 303 });
 }
