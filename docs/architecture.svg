@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif">
+  <title>NazarAI architecture</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f4f3ef"/>
+    </marker>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9ba1a9"/>
+    </marker>
+    <style>
+      .h{font-size:22px;font-weight:600;fill:#f4f3ef}
+      .h2{font-size:17px;font-weight:600;fill:#f4f3ef}
+      .t{font-size:14px;fill:#f4f3ef}
+      .s{font-size:13px;fill:#9ba1a9}
+      .n{font-size:13px;fill:#060708;font-weight:700}
+      .box{fill:#0c0e11;stroke:#2a2f37;stroke-width:1.5}
+      .g{fill:none;stroke:#4f5661;stroke-width:1.5;stroke-dasharray:6 5}
+      .ln{fill:none;stroke:#f4f3ef;stroke-width:1.8}
+      .lm{fill:none;stroke:#9ba1a9;stroke-width:1.6;stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="#060708"/>
+
+  <text x="40" y="52" class="h" style="font-size:30px">NazarAI: how a retina photo becomes a referral</text>
+  <text x="40" y="80" class="s" style="font-size:15px">Diabetic retinopathy screening for Pakistan. Numbers in circles follow one screening from photo to specialist visit.</text>
+
+  <!-- People -->
+  <rect x="40" y="120" width="250" height="330" rx="20" class="box"/>
+  <text x="62" y="156" class="h2">People</text>
+  <text x="62" y="192" class="t">Health worker</text>
+  <text x="62" y="211" class="s">takes the retina photo</text>
+  <text x="62" y="247" class="t">Eye specialist</text>
+  <text x="62" y="266" class="s">referral worklist, urgent first</text>
+  <text x="62" y="302" class="t">Clinic admin</text>
+  <text x="62" y="321" class="s">manages staff, not records</text>
+  <text x="62" y="357" class="t">Patient</text>
+  <text x="62" y="376" class="s">results, Urdu/English report,</text>
+  <text x="62" y="394" class="s">voice explanation, nearest</text>
+  <text x="62" y="412" class="s">eye hospital</text>
+
+  <!-- Web app -->
+  <rect x="380" y="120" width="430" height="330" rx="20" class="box"/>
+  <text x="402" y="156" class="h2">Web app and API gateway</text>
+  <text x="402" y="180" class="s">Google Cloud Run: nazarai-web (asia-southeast1)</text>
+  <text x="402" y="198" class="s">same build also on Vercel</text>
+  <text x="402" y="234" class="t">Next.js 16 App Router, React 19, TypeScript</text>
+  <text x="402" y="262" class="t">Pages: /screen, /queue, /patients, /my,</text>
+  <text x="402" y="280" class="t">/screenings/[id], /performance</text>
+  <text x="402" y="308" class="t">/api/* route handlers: the only API the</text>
+  <text x="402" y="326" class="t">browser calls. They hold every secret,</text>
+  <text x="402" y="344" class="t">validate input and rate-limit.</text>
+  <text x="402" y="380" class="s">Bilingual UI: Archivo, IBM Plex Mono,</text>
+  <text x="402" y="398" class="s">Noto Nastaliq Urdu (Google Fonts)</text>
+  <text x="402" y="428" class="s">Patient screen designed in Stitch, built in Antigravity</text>
+
+  <!-- Google Cloud panel -->
+  <rect x="890" y="100" width="670" height="640" rx="24" class="g"/>
+  <text x="914" y="132" class="h2">Google Cloud, project nazarai-gdg</text>
+
+  <rect x="914" y="150" width="622" height="190" rx="20" class="box"/>
+  <text x="936" y="184" class="h2">ML service: Cloud Run nazarai-ml (asia-southeast1)</text>
+  <text x="936" y="208" class="s">FastAPI, ONNX Runtime, PyTorch Grad-CAM. Weights baked into a private image. min 0, max 1</text>
+  <text x="936" y="242" class="t">Quality gate</text><text x="1036" y="242" class="s">rejects blurry, dark or non-retina photos</text>
+  <text x="936" y="266" class="t">Grading</text><text x="1036" y="266" class="s">EfficientNet-B3, grade 0 to 4, 4-view TTA</text>
+  <text x="936" y="290" class="t">Decision</text><text x="1036" y="290" class="s">sensitivity-first rule; borderline goes to refer</text>
+  <text x="936" y="314" class="t">Outputs</text><text x="1036" y="314" class="s">Grad-CAM heatmap, Urdu/English PDF referral slip</text>
+  <circle cx="1440" cy="240" r="7" fill="#3ddc97"/><text x="1454" y="245" class="s">routine</text>
+  <circle cx="1440" cy="266" r="7" fill="#ffb547"/><text x="1454" y="271" class="s">refer</text>
+  <circle cx="1440" cy="292" r="7" fill="#e5484d"/><text x="1454" y="297" class="s">urgent</text>
+
+  <rect x="914" y="356" width="622" height="84" rx="20" class="box"/>
+  <text x="936" y="388" class="h2">MedSigLIP second reader (Health AI Developer Foundations)</text>
+  <text x="936" y="414" class="s">Reads every graded photo again on Cloud Run. Can only escalate to refer, never clear a case</text>
+
+  <rect x="914" y="456" width="300" height="130" rx="20" class="box"/>
+  <text x="936" y="488" class="h2">Gemini on Vertex AI</text>
+  <text x="936" y="512" class="s">Writes the patient explanation in</text>
+  <text x="936" y="530" class="s">Urdu or English from the stored result.</text>
+  <text x="936" y="548" class="s">Structured output; fixed template</text>
+  <text x="936" y="566" class="s">fallback. Cannot change the decision</text>
+
+  <rect x="1236" y="456" width="300" height="130" rx="20" class="box"/>
+  <text x="1258" y="488" class="h2">Gemini Live voice counsellor</text>
+  <text x="1258" y="512" class="s">Cloud Run relay nazarai-live</text>
+  <text x="1258" y="530" class="s">(us-central1). Browser connects with a</text>
+  <text x="1258" y="548" class="s">signed single-use ticket; answers are</text>
+  <text x="1258" y="566" class="s">grounded in the stored result</text>
+
+  <rect x="914" y="602" width="300" height="118" rx="20" class="box"/>
+  <text x="936" y="634" class="h2">Google Maps Platform</text>
+  <text x="936" y="658" class="s">Places API (New) + Routes API:</text>
+  <text x="936" y="676" class="s">3 nearest eye hospitals by drive</text>
+  <text x="936" y="694" class="s">time for every referred patient</text>
+
+  <rect x="1236" y="602" width="300" height="118" rx="20" class="box"/>
+  <text x="1258" y="634" class="h2">Build and operations</text>
+  <text x="1258" y="658" class="s">Cloud Build, Artifact Registry,</text>
+  <text x="1258" y="676" class="s">Secret Manager, Cloud Scheduler</text>
+  <text x="1258" y="694" class="s">(nazarai-ml-keep-warm)</text>
+
+  <!-- Supabase -->
+  <rect x="380" y="540" width="430" height="200" rx="20" class="box"/>
+  <text x="402" y="576" class="h2">Supabase (Singapore)</text>
+  <text x="402" y="606" class="t">PostgreSQL: screenings, patients, referrals,</text>
+  <text x="402" y="624" class="t">reports, append-only audit log</text>
+  <text x="402" y="648" class="s">Row Level Security; DB constraints enforce the</text>
+  <text x="402" y="666" class="s">safety rules (rejected photos are never graded)</text>
+  <text x="402" y="692" class="t">Auth (4 roles) · private Storage · Realtime</text>
+  <text x="402" y="716" class="s">Photos are deleted right after inference</text>
+
+  <!-- Training -->
+  <rect x="40" y="540" width="250" height="200" rx="20" class="box"/>
+  <text x="62" y="576" class="h2">Training (offline)</text>
+  <text x="62" y="604" class="s">Kaggle GPUs, PyTorch + timm</text>
+  <text x="62" y="622" class="s">APTOS 2019 + EyePACS (33,229)</text>
+  <text x="62" y="648" class="s">External tests never trained on:</text>
+  <text x="62" y="666" class="s">IDRiD (n 516), Messidor-2 (1,744)</text>
+  <text x="62" y="692" class="s">Exported to ONNX, parity-checked,</text>
+  <text x="62" y="710" class="s">baked into the ML image</text>
+
+  <!-- arrows -->
+  <!-- 1 people -> web -->
+  <path d="M290,200 L376,200" class="ln" marker-end="url(#a)"/>
+  <!-- 2 people -> storage signed upload -->
+  <path d="M290,330 L345,330 L345,600 L376,600" class="ln" marker-end="url(#a)"/>
+  <!-- realtime -> people -->
+  <path d="M380,700 L318,700 L318,430 L294,430" class="lm" marker-end="url(#m)"/>
+  <!-- web <-> supabase -->
+  <path d="M595,454 L595,536" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <!-- web -> ml -->
+  <path d="M810,245 L910,245" class="ln" marker-end="url(#a)"/>
+  <!-- web -> gemini -->
+  <path d="M810,330 L860,330 L860,520 L910,520" class="ln" marker-end="url(#a)"/>
+  <!-- web -> maps -->
+  <path d="M810,410 L840,410 L840,660 L910,660" class="ln" marker-end="url(#a)"/>
+  <!-- ml -> medsiglip -->
+  <path d="M1225,340 L1225,352" class="ln" marker-end="url(#a)"/>
+
+  <!-- step numbers -->
+  <circle cx="333" cy="200" r="13" fill="#f4f3ef"/><text x="333" y="205" class="n" text-anchor="middle">1</text>
+  <circle cx="345" cy="470" r="13" fill="#f4f3ef"/><text x="345" y="475" class="n" text-anchor="middle">2</text>
+  <circle cx="860" cy="245" r="13" fill="#f4f3ef"/><text x="860" y="250" class="n" text-anchor="middle">3</text>
+  <circle cx="1250" cy="346" r="11" fill="#f4f3ef"/><text x="1250" y="351" class="n" text-anchor="middle">4</text>
+  <circle cx="595" cy="495" r="13" fill="#f4f3ef"/><text x="595" y="500" class="n" text-anchor="middle">5</text>
+  <circle cx="318" cy="565" r="13" fill="#9ba1a9"/><text x="318" y="570" class="n" text-anchor="middle">6</text>
+  <circle cx="860" cy="430" r="13" fill="#f4f3ef"/><text x="860" y="435" class="n" text-anchor="middle">7</text>
+  <circle cx="840" cy="600" r="13" fill="#f4f3ef"/><text x="840" y="605" class="n" text-anchor="middle">8</text>
+
+  <!-- legend -->
+  <text x="40" y="790" class="h2">One screening</text>
+  <text x="40" y="822" class="t">1  The health worker signs in and picks a patient (HTTPS to the gateway).</text>
+  <text x="40" y="846" class="t">2  The photo goes straight to private Supabase Storage through a short-lived signed URL.</text>
+  <text x="40" y="870" class="t">3  The gateway sends it to the ML service (server to server, API key): quality gate, grade, decision, heatmap.</text>
+  <text x="40" y="894" class="t">4  MedSigLIP reads it a second time and can only escalate the case to refer.</text>
+  <text x="820" y="822" class="t">5  Only the result is stored; the photo is deleted. RLS and DB constraints apply.</text>
+  <text x="820" y="846" class="t">6  A Realtime broadcast (no patient data) refreshes the specialist's worklist.</text>
+  <text x="820" y="870" class="t">7  Gemini words the patient report; Gemini Live explains it out loud.</text>
+  <text x="820" y="894" class="t">8  Maps shows the 3 nearest eye hospitals and the drive time.</text>
+  <text x="40" y="950" class="s" style="font-size:14px">Screening and triage support only, not a medical diagnosis. Gemini never makes or changes the decision; every referral is confirmed by an eye specialist.</text>
+</svg>
